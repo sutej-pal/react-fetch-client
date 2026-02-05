@@ -1,0 +1,24 @@
+# Source files
+src/
+tsconfig.json
+vitest.config.ts
+
+# Test files
+**/__tests__/
+*.test.ts
+*.spec.ts
+coverage/
+
+# Development
+.git/
+.github/
+.vscode/
+.idea/
+
+# Test app
+test-app/
+
+# Misc
+*.log
+.DS_Store
+node_modules/
