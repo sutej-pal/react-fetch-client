@@ -22,7 +22,7 @@ import {
   getPendingRequestCount,
 } from '../utils/deduplication';
 import type { CacheEntry } from '../types';
-import type { AxiosError, AxiosResponse } from 'axios';
+import type { FetchError, FetchResponse } from '../types';
 
 describe('Cache utilities', () => {
   describe('generateCacheKey', () => {
@@ -63,7 +63,7 @@ describe('Cache utilities', () => {
 
     it('should set and get cached data', () => {
       const data = { id: 1, name: 'Test' };
-      const response = { data, status: 200 } as AxiosResponse;
+      const response = { data, status: 200, statusText: 'OK', headers: {}, config: {} } as FetchResponse;
 
       setCache(cache, 'test-key', data, response);
       const cached = getCache(cache, 'test-key', 60000);
@@ -74,7 +74,7 @@ describe('Cache utilities', () => {
 
     it('should return null for expired cache', () => {
       const data = { id: 1 };
-      const response = { data, status: 200 } as AxiosResponse;
+      const response = { data, status: 200, statusText: 'OK', headers: {}, config: {} } as FetchResponse;
 
       setCache(cache, 'test-key', data, response);
 
@@ -96,7 +96,7 @@ describe('Cache utilities', () => {
     it('should clear all cache entries', () => {
       const cache = new Map<string, CacheEntry<unknown>>();
       const data = { id: 1 };
-      const response = { data, status: 200 } as AxiosResponse;
+      const response = { data, status: 200, statusText: 'OK', headers: {}, config: {} } as FetchResponse;
 
       setCache(cache, 'key1', data, response);
       setCache(cache, 'key2', data, response);
@@ -111,7 +111,7 @@ describe('Cache utilities', () => {
     it('should clear cache entries matching pattern', () => {
       const cache = new Map<string, CacheEntry<unknown>>();
       const data = { id: 1 };
-      const response = { data, status: 200 } as AxiosResponse;
+      const response = { data, status: 200, statusText: 'OK', headers: {}, config: {} } as FetchResponse;
 
       setCache(cache, '/posts/1', data, response);
       setCache(cache, '/posts/2', data, response);
@@ -130,7 +130,7 @@ describe('Cache utilities', () => {
       const entry: CacheEntry<unknown> = {
         data: {},
         timestamp: Date.now(),
-        response: {} as AxiosResponse,
+        response: {} as FetchResponse,
       };
 
       expect(isCacheValid(entry, 60000)).toBe(true);
@@ -140,7 +140,7 @@ describe('Cache utilities', () => {
       const entry: CacheEntry<unknown> = {
         data: {},
         timestamp: Date.now() - 120000,
-        response: {} as AxiosResponse,
+        response: {} as FetchResponse,
       };
 
       expect(isCacheValid(entry, 60000)).toBe(false);
@@ -153,7 +153,7 @@ describe('Retry utilities', () => {
     it('should return true for 5xx errors', () => {
       const error = {
         response: { status: 500 },
-      } as AxiosError;
+      } as FetchError;
 
       expect(isRetryableError(error)).toBe(true);
     });
@@ -161,7 +161,7 @@ describe('Retry utilities', () => {
     it('should return true for 503 errors', () => {
       const error = {
         response: { status: 503 },
-      } as AxiosError;
+      } as FetchError;
 
       expect(isRetryableError(error)).toBe(true);
     });
@@ -169,7 +169,7 @@ describe('Retry utilities', () => {
     it('should return true for network errors', () => {
       const error = {
         code: 'ECONNABORTED',
-      } as AxiosError;
+      } as FetchError;
 
       expect(isRetryableError(error)).toBe(true);
     });
@@ -177,7 +177,7 @@ describe('Retry utilities', () => {
     it('should return true for timeout errors', () => {
       const error = {
         code: 'ETIMEDOUT',
-      } as AxiosError;
+      } as FetchError;
 
       expect(isRetryableError(error)).toBe(true);
     });
@@ -185,7 +185,7 @@ describe('Retry utilities', () => {
     it('should return false for 4xx errors', () => {
       const error = {
         response: { status: 400 },
-      } as AxiosError;
+      } as FetchError;
 
       expect(isRetryableError(error)).toBe(false);
     });
@@ -193,7 +193,7 @@ describe('Retry utilities', () => {
     it('should return false for 404 errors', () => {
       const error = {
         response: { status: 404 },
-      } as AxiosError;
+      } as FetchError;
 
       expect(isRetryableError(error)).toBe(false);
     });
@@ -260,8 +260,8 @@ describe('Deduplication utilities', () => {
       status: 200,
       statusText: 'OK',
       headers: {},
-      config: {} as AxiosResponse['config'],
-    } as AxiosResponse;
+      config: {},
+    } as FetchResponse;
 
     it('should store and retrieve pending request', () => {
       const promise = Promise.resolve(mockResponse);
@@ -278,7 +278,7 @@ describe('Deduplication utilities', () => {
   });
 
   describe('isPending', () => {
-    const mockResponse = { data: {}, status: 200, statusText: 'OK', headers: {}, config: {} as AxiosResponse['config'] } as AxiosResponse;
+    const mockResponse = { data: {}, status: 200, statusText: 'OK', headers: {}, config: {} } as FetchResponse;
 
     it('should return true for pending request', () => {
       setPendingRequest('test-key', Promise.resolve(mockResponse));
@@ -291,7 +291,7 @@ describe('Deduplication utilities', () => {
   });
 
   describe('removePendingRequest', () => {
-    const mockResponse = { data: {}, status: 200, statusText: 'OK', headers: {}, config: {} as AxiosResponse['config'] } as AxiosResponse;
+    const mockResponse = { data: {}, status: 200, statusText: 'OK', headers: {}, config: {} } as FetchResponse;
 
     it('should remove pending request', () => {
       setPendingRequest('test-key', Promise.resolve(mockResponse));
@@ -303,7 +303,7 @@ describe('Deduplication utilities', () => {
   });
 
   describe('clearAllPendingRequests', () => {
-    const mockResponse = { data: {}, status: 200, statusText: 'OK', headers: {}, config: {} as AxiosResponse['config'] } as AxiosResponse;
+    const mockResponse = { data: {}, status: 200, statusText: 'OK', headers: {}, config: {} } as FetchResponse;
 
     it('should clear all pending requests', () => {
       setPendingRequest('key1', Promise.resolve(mockResponse));
@@ -318,7 +318,7 @@ describe('Deduplication utilities', () => {
   });
 
   describe('getPendingRequestCount', () => {
-    const mockResponse = { data: {}, status: 200, statusText: 'OK', headers: {}, config: {} as AxiosResponse['config'] } as AxiosResponse;
+    const mockResponse = { data: {}, status: 200, statusText: 'OK', headers: {}, config: {} } as FetchResponse;
 
     it('should return correct count', () => {
       expect(getPendingRequestCount()).toBe(0);

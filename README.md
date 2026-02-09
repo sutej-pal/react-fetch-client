@@ -1,6 +1,6 @@
 # react-axios-client
 
-Lightweight React hooks for data fetching with axios. Simple factory-based API with TypeScript support, caching, retry, and request cancellation.
+Lightweight React hooks for data fetching with the native **fetch** API. Simple factory-based API with TypeScript support, caching, retry, and request cancellation.
 
 ## Features
 
@@ -16,15 +16,15 @@ Lightweight React hooks for data fetching with axios. Simple factory-based API w
 ## Installation
 
 ```bash
-npm install react-axios-client axios
+npm install react-axios-client
 ```
 
 ```bash
-yarn add react-axios-client axios
+yarn add react-axios-client
 ```
 
 ```bash
-pnpm add react-axios-client axios
+pnpm add react-axios-client
 ```
 
 ## Quick Start
@@ -72,7 +72,7 @@ function Posts() {
 
 ### `createFetchClient(config)`
 
-Creates a configured axios client instance.
+Creates a configured fetch client instance (uses the native `fetch` API).
 
 ```typescript
 const client = createFetchClient({
@@ -114,8 +114,8 @@ Hook for GET requests. Fetches data immediately by default.
 const { 
   data,                  // Response data (T | null)
   loading,               // Loading state (boolean)
-  error,                 // Error object (AxiosError | null)
-  response,              // Full axios response
+  error,                 // Error object (FetchError | null)
+  response,              // Full fetch response
   responseTimeInMillis,  // Request duration in ms
   refetch,               // Re-fetch data
   execute,               // Execute with custom config

@@ -5,6 +5,7 @@ export { createFetchClient, createFetchHooks } from './factory';
 export type {
   FetchClientConfig,
   FetchClient,
+  FetchClientInstance,
   FetchHooks,
   UseGetOptions,
   UseGetReturn,
@@ -15,7 +16,8 @@ export type {
 // ============================================
 // Types
 // ============================================
-export type { CacheEntry } from './types';
+export { FetchError } from './types';
+export type { CacheEntry, FetchRequestConfig, FetchResponse } from './types';
 
 // ============================================
 // Utilities
@@ -61,19 +63,8 @@ export type { QueuedRequest, OfflineQueueOptions } from './utils/offline';
 // Batch utilities
 export {
   RequestBatcher,
-  createBatchedAxios,
+  createBatchedFetch,
   GraphQLBatcher,
   createGraphQLBatcher,
 } from './utils/batch';
 export type { BatchRequest, BatchOptions, GraphQLBatchOptions, GraphQLQuery } from './utils/batch';
-
-// ============================================
-// Re-export axios types for convenience
-// ============================================
-export type {
-  AxiosError,
-  AxiosInstance,
-  AxiosRequestConfig,
-  AxiosResponse,
-  InternalAxiosRequestConfig,
-} from 'axios';

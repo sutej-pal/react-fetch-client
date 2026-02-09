@@ -1,7 +1,7 @@
-import type { AxiosResponse } from 'axios';
+import type { FetchResponse } from '../types';
 
 type PendingRequest<T = unknown> = {
-  promise: Promise<AxiosResponse<T>>;
+  promise: Promise<FetchResponse<T>>;
   timestamp: number;
 };
 
@@ -32,10 +32,10 @@ export function isPending(key: string): boolean {
 /**
  * Get a pending request promise
  */
-export function getPendingRequest<T>(key: string): Promise<AxiosResponse<T>> | null {
+export function getPendingRequest<T>(key: string): Promise<FetchResponse<T>> | null {
   const pending = pendingRequests.get(key);
   if (pending) {
-    return pending.promise as Promise<AxiosResponse<T>>;
+    return pending.promise as Promise<FetchResponse<T>>;
   }
   return null;
 }
@@ -45,10 +45,10 @@ export function getPendingRequest<T>(key: string): Promise<AxiosResponse<T>> | n
  */
 export function setPendingRequest<T>(
   key: string,
-  promise: Promise<AxiosResponse<T>>
+  promise: Promise<FetchResponse<T>>
 ): void {
   pendingRequests.set(key, {
-    promise: promise as Promise<AxiosResponse<unknown>>,
+    promise: promise as Promise<FetchResponse<unknown>>,
     timestamp: Date.now(),
   });
 
@@ -80,13 +80,13 @@ export function getPendingRequestCount(): number {
 }
 
 /**
- * Deduplicate wrapper for axios requests
+ * Deduplicate wrapper for fetch requests
  * Returns existing promise if same request is already in flight
  */
 export function deduplicateRequest<T>(
   key: string,
-  requestFn: () => Promise<AxiosResponse<T>>
-): Promise<AxiosResponse<T>> {
+  requestFn: () => Promise<FetchResponse<T>>
+): Promise<FetchResponse<T>> {
   const existing = getPendingRequest<T>(key);
   if (existing) {
     return existing;

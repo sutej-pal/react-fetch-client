@@ -1,4 +1,4 @@
-import type { AxiosResponse } from 'axios';
+import type { FetchResponse } from '../types';
 import type { CacheEntry } from '../types';
 
 /**
@@ -30,7 +30,7 @@ export function setCache<T>(
   cache: Map<string, CacheEntry<unknown>>,
   key: string,
   data: T,
-  response: AxiosResponse<T>
+  response: FetchResponse<T>
 ): void {
   cache.set(key, {
     data,

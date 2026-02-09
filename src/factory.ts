@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
-import axios, { AxiosError, AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
-import type { CacheEntry } from './types';
+import type { CacheEntry, FetchRequestConfig, FetchResponse, FetchError as FetchErrorType } from './types';
+import { FetchError } from './types';
 import { generateCacheKey, getCache, setCache } from './utils/cache';
 import { isRetryableError, calculateRetryDelay, sleep } from './utils/retry';
 
@@ -15,11 +15,11 @@ export interface FetchClientConfig {
   /** Default headers */
   headers?: Record<string, string>;
   /** Request interceptor */
-  onRequest?: (config: AxiosRequestConfig) => AxiosRequestConfig | Promise<AxiosRequestConfig>;
+  onRequest?: (config: FetchRequestConfig) => FetchRequestConfig | Promise<FetchRequestConfig>;
   /** Response interceptor */
-  onResponse?: <T>(response: AxiosResponse<T>) => AxiosResponse<T> | Promise<AxiosResponse<T>>;
+  onResponse?: <T>(response: FetchResponse<T>) => FetchResponse<T> | Promise<FetchResponse<T>>;
   /** Error interceptor */
-  onError?: (error: AxiosError) => void;
+  onError?: (error: FetchErrorType) => void;
 }
 
 /**
@@ -31,9 +31,9 @@ export interface UseGetOptions<T = unknown> {
   /** Transform response data */
   transform?: (data: unknown) => T;
   /** Callback on success */
-  onSuccess?: (data: T, response: AxiosResponse<T>) => void;
+  onSuccess?: (data: T, response: FetchResponse<T>) => void;
   /** Callback on error */
-  onError?: (error: AxiosError) => void;
+  onError?: (error: FetchErrorType) => void;
   /** Number of retry attempts (default: 0) */
   retry?: number;
   /** Retry delay in milliseconds (default: 1000) */
@@ -57,9 +57,9 @@ export interface UseMutationHookOptions<T = unknown, V = unknown> {
   /** Transform response data */
   transform?: (data: unknown) => T;
   /** Callback on success */
-  onSuccess?: (data: T, variables: V, response: AxiosResponse<T>) => void;
+  onSuccess?: (data: T, variables: V, response: FetchResponse<T>) => void;
   /** Callback on error */
-  onError?: (error: AxiosError, variables: V) => void;
+  onError?: (error: FetchErrorType, variables: V) => void;
   /** Callback when mutation starts */
   onMutate?: (variables: V) => void;
   /** Number of retry attempts */
@@ -77,13 +77,13 @@ export interface UseGetReturn<T> {
   /** Loading state */
   loading: boolean;
   /** Error object if request failed */
-  error: AxiosError | null;
+  error: FetchErrorType | null;
   /** HTTP response object */
-  response: AxiosResponse<T> | null;
+  response: FetchResponse<T> | null;
   /** Response time in milliseconds */
   responseTimeInMillis: number | null;
   /** Execute/re-execute the request */
-  execute: (config?: Partial<AxiosRequestConfig>) => Promise<T | null>;
+  execute: (config?: Partial<FetchRequestConfig>) => Promise<T | null>;
   /** Cancel the current request */
   cancel: (reason?: string) => void;
   /** Reset state to initial values */
@@ -101,7 +101,7 @@ export interface UseMutationHookReturn<T, V> {
   /** Loading state */
   loading: boolean;
   /** Error object */
-  error: AxiosError | null;
+  error: FetchErrorType | null;
   /** Response time in milliseconds */
   responseTimeInMillis: number | null;
   /** Execute mutation */
@@ -110,22 +110,32 @@ export interface UseMutationHookReturn<T, V> {
   reset: () => void;
 }
 
+/** Internal client instance shape (defaults for compatibility) */
+export interface FetchClientInstance {
+  defaults: {
+    baseURL: string;
+    timeout: number;
+    headers: Record<string, string>;
+  };
+  request: <T = unknown>(config: FetchRequestConfig) => Promise<FetchResponse<T>>;
+}
+
 /**
  * Fetch client instance
  */
 export interface FetchClient {
-  /** The underlying axios instance */
-  instance: AxiosInstance;
+  /** The underlying fetch client instance (defaults + request) */
+  instance: FetchClientInstance;
   /** Get request */
-  get: <T = unknown>(url: string, config?: AxiosRequestConfig) => Promise<AxiosResponse<T>>;
+  get: <T = unknown>(url: string, config?: FetchRequestConfig) => Promise<FetchResponse<T>>;
   /** Post request */
-  post: <T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig) => Promise<AxiosResponse<T>>;
+  post: <T = unknown>(url: string, data?: unknown, config?: FetchRequestConfig) => Promise<FetchResponse<T>>;
   /** Patch request */
-  patch: <T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig) => Promise<AxiosResponse<T>>;
+  patch: <T = unknown>(url: string, data?: unknown, config?: FetchRequestConfig) => Promise<FetchResponse<T>>;
   /** Put request */
-  put: <T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig) => Promise<AxiosResponse<T>>;
+  put: <T = unknown>(url: string, data?: unknown, config?: FetchRequestConfig) => Promise<FetchResponse<T>>;
   /** Delete request */
-  delete: <T = unknown>(url: string, config?: AxiosRequestConfig) => Promise<AxiosResponse<T>>;
+  delete: <T = unknown>(url: string, config?: FetchRequestConfig) => Promise<FetchResponse<T>>;
 }
 
 /**
@@ -144,89 +154,175 @@ export interface FetchHooks {
   useDelete: <T = unknown, V = unknown>(url: string, options?: UseMutationHookOptions<T, V>) => UseMutationHookReturn<T, V>;
 }
 
+function buildUrl(baseURL: string, url: string, params?: Record<string, unknown>): string {
+  const base = baseURL.replace(/\/$/, '');
+  const path = url.startsWith('/') ? url : `/${url}`;
+  let full = `${base}${path}`;
+  if (params && Object.keys(params).length > 0) {
+    const search = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== null) {
+        search.set(k, String(v));
+      }
+    }
+    const qs = search.toString();
+    if (qs) full += (full.includes('?') ? '&' : '?') + qs;
+  }
+  return full;
+}
+
+function headersToRecord(headers: Headers): Record<string, string> {
+  const out: Record<string, string> = {};
+  headers.forEach((value, key) => {
+    out[key] = value;
+  });
+  return out;
+}
+
+function isAbortError(err: unknown): boolean {
+  return err instanceof Error && err.name === 'AbortError';
+}
+
 /**
  * Creates a configured fetch client with the given options.
- * 
- * @param config - Client configuration
- * @returns FetchClient instance
- * 
- * @example
- * ```ts
- * const client = createFetchClient({
- *   baseURL: 'https://api.example.com',
- *   headers: { Authorization: 'Bearer token' },
- * });
- * ```
  */
 export function createFetchClient(config: FetchClientConfig): FetchClient {
   const {
     baseURL,
-    timeout = 30000,
-    headers,
+    timeout: defaultTimeout = 30000,
+    headers: defaultHeaders = {},
     onRequest,
     onResponse,
     onError,
   } = config;
 
-  const instance = axios.create({
+  const defaults = {
     baseURL,
-    timeout,
-    headers,
-  });
+    timeout: defaultTimeout,
+    headers: { ...defaultHeaders },
+  };
 
-  // Request interceptor
-  if (onRequest) {
-    instance.interceptors.request.use(
-      (axiosConfig) => onRequest(axiosConfig) as Promise<typeof axiosConfig>,
-      (error) => Promise.reject(error)
-    );
+  async function request<T = unknown>(config: FetchRequestConfig): Promise<FetchResponse<T>> {
+    let cfg: FetchRequestConfig = {
+      ...config,
+      baseURL: config.baseURL ?? baseURL,
+      timeout: config.timeout ?? defaultTimeout,
+      headers: { ...defaultHeaders, ...config.headers },
+    };
+
+    if (onRequest) {
+      cfg = await Promise.resolve(onRequest(cfg));
+    }
+
+    const url = config.url
+      ? buildUrl(cfg.baseURL ?? baseURL, config.url, cfg.params)
+      : buildUrl(cfg.baseURL ?? baseURL, '', cfg.params);
+    const method = (cfg.method ?? 'GET').toUpperCase();
+    const timeoutMs = cfg.timeout ?? defaultTimeout;
+
+    const controller = new AbortController();
+    const signal = cfg.signal ?? controller.signal;
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+    const init: RequestInit = {
+      method,
+      headers: cfg.headers as HeadersInit,
+      signal: signal as AbortSignal,
+    };
+    if (cfg.data !== undefined && method !== 'GET') {
+      init.body = typeof cfg.data === 'string' ? cfg.data : JSON.stringify(cfg.data);
+      if (typeof cfg.data === 'object' && cfg.data !== null && !(cfg.data instanceof FormData)) {
+        (init.headers as Record<string, string>)['Content-Type'] =
+          (cfg.headers as Record<string, string>)?.['Content-Type'] ?? 'application/json';
+      }
+    }
+
+    try {
+      const raw = await fetch(url, init);
+      clearTimeout(timeoutId);
+
+      const contentType = raw.headers.get('Content-Type') ?? '';
+      let data: T;
+      if (contentType.includes('application/json')) {
+        const text = await raw.text();
+        data = (text ? JSON.parse(text) : null) as T;
+      } else {
+        data = (await raw.text()) as unknown as T;
+      }
+
+      let response: FetchResponse<T> = {
+        data,
+        status: raw.status,
+        statusText: raw.statusText,
+        headers: headersToRecord(raw.headers),
+        config: cfg,
+      };
+
+      if (onResponse) {
+        response = await Promise.resolve(onResponse(response));
+      }
+
+      if (!raw.ok) {
+        const error = new FetchError(
+          raw.statusText || `Request failed with status ${raw.status}`,
+          cfg,
+          response,
+          `ERR_HTTP_${raw.status}`
+        );
+        onError?.(error);
+        throw error;
+      }
+
+      return response;
+    } catch (err) {
+      clearTimeout(timeoutId);
+      if (isAbortError(err)) {
+        const abortError = new FetchError(
+          'Request aborted',
+          cfg,
+          undefined,
+          'ERR_CANCELED'
+        );
+        onError?.(abortError);
+        throw abortError;
+      }
+      if (err instanceof FetchError) {
+        onError?.(err);
+        throw err;
+      }
+      const fetchErr = new FetchError(
+        err instanceof Error ? err.message : 'Network request failed',
+        cfg,
+        undefined,
+        'ERR_NETWORK'
+      );
+      onError?.(fetchErr);
+      throw fetchErr;
+    }
   }
 
-  // Response interceptor
-  instance.interceptors.response.use(
-    (response) => {
-      if (onResponse) {
-        return onResponse(response);
-      }
-      return response;
-    },
-    (error) => {
-      if (onError) {
-        onError(error);
-      }
-      return Promise.reject(error);
-    }
-  );
+  const instance: FetchClientInstance = {
+    defaults,
+    request,
+  };
 
   return {
     instance,
-    get: <T = unknown>(url: string, axiosConfig?: AxiosRequestConfig) => 
-      instance.get<T>(url, axiosConfig),
-    post: <T = unknown>(url: string, data?: unknown, axiosConfig?: AxiosRequestConfig) => 
-      instance.post<T>(url, data, axiosConfig),
-    patch: <T = unknown>(url: string, data?: unknown, axiosConfig?: AxiosRequestConfig) => 
-      instance.patch<T>(url, data, axiosConfig),
-    put: <T = unknown>(url: string, data?: unknown, axiosConfig?: AxiosRequestConfig) => 
-      instance.put<T>(url, data, axiosConfig),
-    delete: <T = unknown>(url: string, axiosConfig?: AxiosRequestConfig) => 
-      instance.delete<T>(url, axiosConfig),
+    get: <T = unknown>(url: string, c?: FetchRequestConfig) =>
+      instance.request<T>({ ...c, url, method: 'GET', params: c?.params }),
+    post: <T = unknown>(url: string, data?: unknown, c?: FetchRequestConfig) =>
+      instance.request<T>({ ...c, url, method: 'POST', data, params: c?.params }),
+    patch: <T = unknown>(url: string, data?: unknown, c?: FetchRequestConfig) =>
+      instance.request<T>({ ...c, url, method: 'PATCH', data, params: c?.params }),
+    put: <T = unknown>(url: string, data?: unknown, c?: FetchRequestConfig) =>
+      instance.request<T>({ ...c, url, method: 'PUT', data, params: c?.params }),
+    delete: <T = unknown>(url: string, c?: FetchRequestConfig) =>
+      instance.request<T>({ ...c, url, method: 'DELETE', params: c?.params }),
   };
 }
 
 /**
  * Creates React hooks bound to a specific fetch client.
- * 
- * @param client - The fetch client to bind hooks to
- * @returns Object containing useGet, usePost, usePatch, usePut, useDelete hooks
- * 
- * @example
- * ```ts
- * const client = createFetchClient({ baseURL: 'https://api.example.com' });
- * const { useGet, usePost, usePatch } = createFetchHooks(client);
- * 
- * // In a component:
- * const { data, loading, error, refetch, responseTimeInMillis } = useGet('/posts');
- * ```
  */
 export function createFetchHooks(client: FetchClient): FetchHooks {
   const { instance } = client;
@@ -251,8 +347,8 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
 
     const [data, setData] = useState<T | null>(null);
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<AxiosError | null>(null);
-    const [response, setResponse] = useState<AxiosResponse<T> | null>(null);
+    const [error, setError] = useState<FetchErrorType | null>(null);
+    const [response, setResponse] = useState<FetchResponse<T> | null>(null);
     const [responseTimeInMillis, setResponseTimeInMillis] = useState<number | null>(null);
 
     const abortControllerRef = useRef<AbortController | null>(null);
@@ -275,19 +371,18 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
     }, []);
 
     const execute = useCallback(async (
-      overrideConfig?: Partial<AxiosRequestConfig>
+      overrideConfig?: Partial<FetchRequestConfig>
     ): Promise<T | null> => {
       abortControllerRef.current?.abort();
       abortControllerRef.current = new AbortController();
 
-      const finalConfig: AxiosRequestConfig = {
+      const finalConfig: FetchRequestConfig = {
         url: urlRef.current,
         params: paramsRef.current,
         ...overrideConfig,
         signal: abortControllerRef.current.signal,
       };
 
-      // Check cache first
       if (cache) {
         const key = generateCacheKey(
           finalConfig.url || '',
@@ -301,7 +396,7 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
             setLoading(false);
             setError(null);
             setResponse(cached.response);
-            setResponseTimeInMillis(0); // Cached response
+            setResponseTimeInMillis(0);
           }
           onSuccess?.(cached.data, cached.response);
           return cached.data;
@@ -313,7 +408,7 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
         setError(null);
       }
 
-      let lastError: AxiosError | null = null;
+      let lastError: FetchErrorType | null = null;
       let attempts = 0;
       const maxAttempts = retry + 1;
       const startTime = performance.now();
@@ -322,10 +417,7 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
         attempts++;
 
         try {
-          const res: AxiosResponse<T> = await instance.get<T>(
-            finalConfig.url || '',
-            finalConfig
-          );
+          const res = await instance.request<T>(finalConfig);
 
           if (abortControllerRef.current?.signal.aborted) {
             return null;
@@ -334,14 +426,13 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
           const endTime = performance.now();
           const responseData = transform ? transform(res.data) : res.data as T;
 
-          // Cache successful GET requests
           if (cache) {
             const key = generateCacheKey(
               finalConfig.url || '',
               finalConfig.params,
               cacheKey
             );
-            setCache(cacheMapRef.current, key, responseData, res as AxiosResponse<unknown>);
+            setCache(cacheMapRef.current, key, responseData, res as FetchResponse<unknown>);
           }
 
           if (mountedRef.current) {
@@ -355,14 +446,14 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
           onSuccess?.(responseData, res);
           return responseData;
         } catch (err) {
-          if (axios.isCancel(err)) {
+          if (isAbortError(err)) {
             if (mountedRef.current) {
               setLoading(false);
             }
             return null;
           }
 
-          lastError = err as AxiosError;
+          lastError = err as FetchErrorType;
 
           if (attempts < maxAttempts && isRetryableError(lastError)) {
             const delay = calculateRetryDelay(attempts, retryDelay);
@@ -380,7 +471,7 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
         setData(null);
         setLoading(false);
         setError(lastError);
-        setResponse(lastError.response as AxiosResponse<T> | null ?? null);
+        setResponse(lastError.response as FetchResponse<T> | null ?? null);
         setResponseTimeInMillis(Math.round(endTime - startTime));
         onError?.(lastError);
       }
@@ -410,7 +501,6 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
       return execute();
     }, [execute]);
 
-    // Auto-execute on mount if immediate is true
     useEffect(() => {
       if (immediate) {
         execute();
@@ -447,7 +537,7 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
 
     const [data, setData] = useState<T | null>(null);
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<AxiosError | null>(null);
+    const [error, setError] = useState<FetchErrorType | null>(null);
     const [responseTimeInMillis, setResponseTimeInMillis] = useState<number | null>(null);
 
     const abortControllerRef = useRef<AbortController | null>(null);
@@ -472,7 +562,7 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
         setError(null);
       }
 
-      let lastError: AxiosError | null = null;
+      let lastError: FetchErrorType | null = null;
       let attempts = 0;
       const maxAttempts = retry + 1;
       const startTime = performance.now();
@@ -481,16 +571,20 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
         attempts++;
 
         try {
-          let res: AxiosResponse<T>;
+          let res: FetchResponse<T>;
 
           if (method === 'DELETE') {
-            res = await instance.delete<T>(url, {
+            res = await instance.request<T>({
+              url,
+              method: 'DELETE',
               data: variables,
               signal: abortControllerRef.current.signal,
             });
           } else {
-            const methodFn = method === 'POST' ? instance.post : method === 'PUT' ? instance.put : instance.patch;
-            res = await methodFn<T>(url, variables, {
+            res = await instance.request<T>({
+              url,
+              method,
+              data: variables,
               signal: abortControllerRef.current.signal,
             });
           }
@@ -511,14 +605,14 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
           onSuccess?.(responseData, variables, res);
           return responseData;
         } catch (err) {
-          if (axios.isCancel(err)) {
+          if (isAbortError(err)) {
             if (mountedRef.current) {
               setLoading(false);
             }
             return null;
           }
 
-          lastError = err as AxiosError;
+          lastError = err as FetchErrorType;
 
           if (attempts < maxAttempts && isRetryableError(lastError)) {
             const delay = calculateRetryDelay(attempts, retryDelay);

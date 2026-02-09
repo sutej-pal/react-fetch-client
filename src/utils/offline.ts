@@ -1,8 +1,8 @@
-import type { AxiosRequestConfig } from 'axios';
+import type { FetchRequestConfig } from '../types';
 
 export interface QueuedRequest {
   id: string;
-  config: AxiosRequestConfig;
+  config: FetchRequestConfig;
   timestamp: number;
   retryCount: number;
   maxRetries: number;
@@ -14,7 +14,7 @@ export interface OfflineQueueOptions {
   maxQueueSize?: number;
   /** Persist queue to localStorage (default: true) */
   persist?: boolean;
-  /** Storage key (default: 'axios-offline-queue') */
+  /** Storage key (default: 'fetch-offline-queue') */
   storageKey?: string;
   /** Maximum retries per request (default: 3) */
   maxRetries?: number;
@@ -23,7 +23,7 @@ export interface OfflineQueueOptions {
 const DEFAULT_OPTIONS: Required<OfflineQueueOptions> = {
   maxQueueSize: 100,
   persist: true,
-  storageKey: 'axios-offline-queue',
+  storageKey: 'fetch-offline-queue',
   maxRetries: 3,
 };
 
@@ -97,7 +97,7 @@ export class OfflineQueue {
   /**
    * Add a request to the queue
    */
-  enqueue(config: AxiosRequestConfig, priority = 0): string {
+  enqueue(config: FetchRequestConfig, priority = 0): string {
     if (this.queue.length >= this.options.maxQueueSize) {
       // Remove lowest priority item
       const lowestPriority = this.queue.reduce((min, req) => 

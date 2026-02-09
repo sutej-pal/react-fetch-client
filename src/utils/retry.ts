@@ -1,22 +1,22 @@
-import type { AxiosError } from 'axios';
+import type { FetchError } from '../types';
 
 /**
  * Check if an error is retryable
  */
-export function isRetryableError(error: AxiosError): boolean {
+export function isRetryableError(error: FetchError): boolean {
   // Network errors
   if (!error.response) return true;
-  
+
   // Server errors (5xx)
   const status = error.response.status;
   if (status >= 500 && status < 600) return true;
-  
+
   // Rate limiting
   if (status === 429) return true;
-  
+
   // Request timeout
   if (status === 408) return true;
-  
+
   return false;
 }
 
