@@ -430,6 +430,55 @@ describe('createFetchHooks', () => {
       expect(result.current.data).toEqual({ deleted: true, id: 1 });
     });
   });
+
+  describe('Mutation Edge Cases', () => {
+    it('should retry mutation on failure', async () => {
+      let attempts = 0;
+      server.use(
+        http.post('https://api.example.com/posts', () => {
+          attempts++;
+          if (attempts < 2) {
+            return new HttpResponse(null, { status: 503 });
+          }
+          return HttpResponse.json({ success: true });
+        })
+      );
+
+      const { result } = renderHook(() => usePost('/posts', { retry: 2, retryDelay: 10 }));
+
+      await act(async () => {
+        await result.current.mutate({ title: 'Retry Test' });
+      });
+
+      expect(result.current.data).toEqual({ success: true });
+      expect(attempts).toBe(2);
+    });
+
+    it('should handle mutation cancellation', async () => {
+      server.use(
+        http.post('https://api.example.com/slow-mutation', async () => {
+          await new Promise((resolve) => setTimeout(resolve, 100));
+          return HttpResponse.json({ ok: true });
+        })
+      );
+
+      const { result } = renderHook(() => usePost('/slow-mutation'));
+
+      let mutationPromise;
+      act(() => {
+        mutationPromise = result.current.mutate({});
+      });
+
+      // Reset to trigger abort
+      act(() => {
+        result.current.reset();
+      });
+
+      const data = await mutationPromise;
+      expect(data).toBeNull();
+      expect(result.current.loading).toBe(false);
+    });
+  });
 });
 
 describe('Multiple clients', () => {
