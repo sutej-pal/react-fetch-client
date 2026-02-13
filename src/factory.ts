@@ -227,7 +227,7 @@ export function createFetchClient(config: FetchClientConfig): FetchClient {
     const init: RequestInit = {
       method,
       headers: cfg.headers as HeadersInit,
-      signal: signal as AbortSignal,
+      signal: signal,
     };
     if (cfg.data !== undefined && method !== 'GET') {
       init.body = typeof cfg.data === 'string' ? cfg.data : JSON.stringify(cfg.data);
