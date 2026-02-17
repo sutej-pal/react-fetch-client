@@ -1,11 +1,14 @@
-import { createFetchClient, createFetchHooks, createBatchedFetch, createOfflineQueue } from 'react-axios-client';
+import {
+  createFetchClient,
+  createFetchHooks,
+  createBatchedFetch,
+  createOfflineQueue,
+} from 'react-axios-client';
+import type { FetchRequestConfig, FetchResponse } from 'react-axios-client';
 
-// 1. Basic JSONPlaceholder Client
-export const placeholderClient = createFetchClient({
+const placeholderClient = createFetchClient({
   baseURL: 'https://jsonplaceholder.typicode.com',
-  headers: {
-    'Content-Type': 'application/json',
-  },
+  headers: { 'Content-Type': 'application/json' },
 });
 
 export const {
@@ -14,20 +17,35 @@ export const {
   useDelete: usePlaceholderDelete,
 } = createFetchHooks(placeholderClient);
 
-// 2. PokeAPI Client (to show multiple instances)
-export const pokeClient = createFetchClient({
+/** Delay in ms for the abort demo so you can try Cancel/Abort in real time */
+const ABORT_DEMO_DELAY_MS = 3000;
+
+const slowPlaceholderInstance = {
+  ...placeholderClient.instance,
+  request: async <T>(config: FetchRequestConfig): Promise<FetchResponse<T>> => {
+    await new Promise((r) => setTimeout(r, ABORT_DEMO_DELAY_MS));
+    return placeholderClient.instance.request<T>(config);
+  },
+};
+
+const slowPlaceholderClient = {
+  ...placeholderClient,
+  instance: slowPlaceholderInstance,
+};
+
+export const { useGet: useSlowGet } = createFetchHooks(slowPlaceholderClient);
+
+const pokeClient = createFetchClient({
   baseURL: 'https://pokeapi.co/api/v2',
 });
 
 export const { useGet: usePokeGet } = createFetchHooks(pokeClient);
 
-// 3. Batched API Instance
 export const batchedFetch = createBatchedFetch(placeholderClient.instance, {
   maxBatchSize: 5,
   batchDelay: 100,
 });
 
-// 4. Offline Queue Instance
 export const offlineQueue = createOfflineQueue({
   storageKey: 'demo-offline-queue',
   maxQueueSize: 50,

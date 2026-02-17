@@ -77,13 +77,13 @@ describe('OfflineQueue', () => {
 
     // Simulate offline
     vi.stubGlobal('navigator', { onLine: false });
-    window.dispatchEvent(new Event('offline'));
+    globalThis.dispatchEvent(new Event('offline'));
     expect(queue.getOnlineStatus()).toBe(false);
     expect(listener).toHaveBeenCalled();
 
     // Simulate online
     vi.stubGlobal('navigator', { onLine: true });
-    window.dispatchEvent(new Event('online'));
+    globalThis.dispatchEvent(new Event('online'));
     expect(queue.getOnlineStatus()).toBe(true);
   });
 

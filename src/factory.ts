@@ -84,10 +84,12 @@ export interface UseGetReturn<T> {
   responseTimeInMillis: number | null;
   /** Execute/re-execute the request */
   execute: (config?: Partial<FetchRequestConfig>) => Promise<T | null>;
-  /** Cancel the current request */
-  cancel: (reason?: string) => void;
-  /** Reset state to initial values */
-  reset: () => void;
+  /**
+   * Abort the current request.
+   * By default clears all state (data, error, response, loading).
+   * Use `abort({ clear: false })` to only stop the request and set loading false, keeping existing data/error.
+   */
+  abort: (options?: string | { reason?: string; clear?: boolean }) => void;
   /** Refetch with same parameters */
   refetch: () => Promise<T | null>;
 }
@@ -479,18 +481,16 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
       return null;
     }, [instance, transform, onSuccess, onError, retry, retryDelay, cache, cacheTTL, cacheKey]);
 
-    const cancel = useCallback((reason?: string) => {
-      abortControllerRef.current?.abort(reason);
-      if (mountedRef.current) {
-        setLoading(false);
-      }
-    }, []);
+    const abort = useCallback((options?: string | { reason?: string; clear?: boolean }) => {
+      const reason = typeof options === 'string' ? options : options?.reason;
+      const clear = typeof options === 'object' && options && 'clear' in options ? options.clear : true;
 
-    const reset = useCallback(() => {
-      abortControllerRef.current?.abort();
-      if (mountedRef.current) {
+      abortControllerRef.current?.abort(reason);
+      if (!mountedRef.current) return;
+
+      setLoading(false);
+      if (clear) {
         setData(null);
-        setLoading(false);
         setError(null);
         setResponse(null);
         setResponseTimeInMillis(null);
@@ -515,8 +515,7 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
       response,
       responseTimeInMillis,
       execute,
-      cancel,
-      reset,
+      abort,
       refetch,
     };
   }

@@ -5,7 +5,6 @@ import {
   createGraphQLBatcher,
 } from "../utils/batch";
 import { createFetchClient } from "../factory";
-import { http, HttpResponse } from "msw";
 
 describe("RequestBatcher", () => {
   const client = createFetchClient({ baseURL: "https://api.example.com" });

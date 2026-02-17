@@ -1,42 +1,78 @@
+import AbortDemo from './components/AbortDemo';
 import BasicDemo from './components/BasicDemo';
 import MutationDemo from './components/MutationDemo';
 import BatchDemo from './components/BatchDemo';
-import OfflineDemo from './components/OfflineDemo';
 import GraphQLDemo from './components/GraphQLDemo';
-import './App.css';
+import OfflineDemo from './components/OfflineDemo';
+import { useTheme } from './ThemeContext';
+import LoadingDemo from './components/LoadingDemo';
 
 function App() {
+  const { theme, toggleTheme } = useTheme();
+
   return (
-    <div className="App">
-      <header>
-        <h1>react-axios-client Demo</h1>
-        <p>Showcasing multiple client instances and advanced data fetching features.</p>
+    <div className="min-h-screen max-w-5xl mx-auto px-4 py-10 sm:px-6 lg:px-8">
+      <header className="text-center mb-14 pt-6 relative">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          className="absolute top-0 right-0 p-2 rounded-xl border border-edge bg-card hover:bg-panel transition-colors"
+          title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+        >
+          {theme === 'dark' ? (
+            <svg className="w-5 h-5 text-fg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+          ) : (
+            <svg className="w-5 h-5 text-fg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+          )}
+        </button>
+        <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent mb-3">
+          react-axios-client
+        </h1>
+        <p className="text-muted text-lg max-w-2xl mx-auto">
+          Lightweight React hooks for data fetching with native fetch: factory-based API, TypeScript,
+          caching, batching, and offline support.
+        </p>
+        <div className="mt-6 flex flex-wrap gap-2 justify-center">
+          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-primary/20 text-primary">
+            TypeScript
+          </span>
+          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-600">
+            Zero deps
+          </span>
+        </div>
       </header>
-      
-      <main>
-        <section>
-          <h2>Basic & Multiple Instances</h2>
+
+      <main className="space-y-12">
+      <section id="loading">
+          <LoadingDemo />
+        </section>
+        <section id="basic">
           <BasicDemo />
         </section>
-
-        <section style={{ marginTop: '3rem' }}>
-          <h2>Mutations</h2>
+        <section id="abort">
+          <AbortDemo />
+        </section>
+        <section id="mutations">
           <MutationDemo />
         </section>
-
-        <section style={{ marginTop: '3rem' }}>
-          <h2>Request Batching</h2>
+        <section id="batching">
           <BatchDemo />
         </section>
-
-        <div className="demo-grid" style={{ marginTop: '3rem' }}>
-          <OfflineDemo />
+        <section id="graphql">
           <GraphQLDemo />
-        </div>
+        </section>
+        <section id="offline">
+          <OfflineDemo />
+        </section>
       </main>
 
-      <footer style={{ marginTop: '4rem', padding: '2rem', borderTop: '1px solid #333', color: '#666' }}>
-        Built with react-axios-client
+      <footer className="mt-16 py-8 border-t border-edge text-center text-muted text-sm">
+        react-axios-client showcase — every feature demonstrated above
       </footer>
     </div>
   );

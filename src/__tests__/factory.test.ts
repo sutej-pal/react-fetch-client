@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook, waitFor, act } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
+import { act } from 'react';
 import { createFetchClient, createFetchHooks } from '../factory';
 import { mockPosts, mockPost, server } from './setup';
 import { http, HttpResponse } from 'msw';
@@ -214,19 +215,21 @@ describe('createFetchHooks', () => {
       expect(result.current.data).toEqual(mockPosts);
     });
 
-    it('should cancel request', async () => {
+    it('should abort request and clear state', async () => {
       const { result } = renderHook(() => useGet('/slow'));
 
       expect(result.current.loading).toBe(true);
 
       act(() => {
-        result.current.cancel();
+        result.current.abort();
       });
 
       expect(result.current.loading).toBe(false);
+      expect(result.current.data).toBeNull();
+      expect(result.current.error).toBeNull();
     });
 
-    it('should reset state', async () => {
+    it('should abort and clear state after data loaded', async () => {
       const { result } = renderHook(() => useGet('/posts'));
 
       await waitFor(() => {
@@ -236,11 +239,43 @@ describe('createFetchHooks', () => {
       expect(result.current.data).toEqual(mockPosts);
 
       act(() => {
-        result.current.reset();
+        result.current.abort();
       });
 
       expect(result.current.data).toBeNull();
       expect(result.current.loading).toBe(false);
+      expect(result.current.error).toBeNull();
+    });
+
+    it('should abort with clear: false and keep existing data', async () => {
+      const { result } = renderHook(() => useGet('/posts'));
+
+      await waitFor(() => {
+        expect(result.current.loading).toBe(false);
+      });
+
+      expect(result.current.data).toEqual(mockPosts);
+
+      act(() => {
+        result.current.abort({ clear: false });
+      });
+
+      expect(result.current.loading).toBe(false);
+      expect(result.current.data).toEqual(mockPosts);
+      expect(result.current.error).toBeNull();
+    });
+
+    it('should abort with clear: false while loading and only set loading false', async () => {
+      const { result } = renderHook(() => useGet('/slow'));
+
+      expect(result.current.loading).toBe(true);
+
+      act(() => {
+        result.current.abort({ clear: false });
+      });
+
+      expect(result.current.loading).toBe(false);
+      expect(result.current.data).toBeNull();
       expect(result.current.error).toBeNull();
     });
 
@@ -385,7 +420,7 @@ describe('createFetchHooks', () => {
 
       expect(result.current.data).not.toBeNull();
 
-      act(() => {
+      await act(async () => {
         result.current.reset();
       });
 
@@ -464,13 +499,13 @@ describe('createFetchHooks', () => {
 
       const { result } = renderHook(() => usePost('/slow-mutation'));
 
-      let mutationPromise;
-      act(() => {
+      let mutationPromise: Promise<any> = Promise.resolve(null);
+      await act(async () => {
         mutationPromise = result.current.mutate({});
       });
 
       // Reset to trigger abort
-      act(() => {
+      await act(async () => {
         result.current.reset();
       });
 
