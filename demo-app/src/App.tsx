@@ -48,9 +48,6 @@ function App() {
       </header>
 
       <main className="space-y-12">
-      <section id="loading">
-          <LoadingDemo />
-        </section>
         <section id="basic">
           <BasicDemo />
         </section>

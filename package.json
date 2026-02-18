@@ -60,5 +60,8 @@
   "bugs": {
     "url": ""
   },
-  "homepage": ""
+  "homepage": "",
+  "dependencies": {
+    "lucide-react": "^0.574.0"
+  }
 }
