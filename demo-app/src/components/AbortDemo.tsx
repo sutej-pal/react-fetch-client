@@ -1,5 +1,6 @@
 import React from 'react';
 import { useSlowGet } from '../api';
+import { Button } from './Button';
 import { FeatureCard } from './Common';
 
 interface Post {
@@ -37,31 +38,31 @@ const AbortDemo: React.FC = () => {
     >
       <div className="rounded-xl bg-card border border-edge p-6 flex flex-col">
         <div className="flex flex-wrap gap-3 mb-6">
-          <button
-            type="button"
-            className="px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-semibold disabled:opacity-50 transition-all"
+          <Button
+            variant="primary"
+            size="sm"
             onClick={() => refetch()}
             disabled={loading}
           >
             {loading ? 'Fetching…' : 'Refetch'}
-          </button>
-          <button
-            type="button"
-            className="px-4 py-2 rounded-xl border border-amber-500/50 text-amber-500 hover:bg-amber-500/10 text-sm font-semibold disabled:opacity-50 transition-all"
+          </Button>
+          <Button
+            variant="outlineWarning"
+            size="sm"
             onClick={() => abort({ clear: false })}
             disabled={!loading}
             title="Stop request, keep current data"
           >
             Cancel (keep data)
-          </button>
-          <button
-            type="button"
-            className="px-4 py-2 rounded-xl border border-red-500/50 text-red-500 hover:bg-red-500/10 text-sm font-semibold disabled:opacity-50 transition-all"
+          </Button>
+          <Button
+            variant="outlineDanger"
+            size="sm"
             onClick={() => abort()}
             title="Stop request and clear all state"
           >
             Abort (clear all)
-          </button>
+          </Button>
         </div>
 
         <p className="text-muted text-xs mb-4">

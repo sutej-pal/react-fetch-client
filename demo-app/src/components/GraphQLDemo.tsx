@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { createGraphQLBatcher } from 'react-axios-client';
+import { Button } from './Button';
 import type { FetchClientInstance, FetchRequestConfig, FetchResponse } from 'react-axios-client';
 import { FeatureCard, RawResponse } from './Common';
 
@@ -102,14 +103,14 @@ const GraphQLDemo: React.FC = () => {
               pass your real fetch client instance.
             </p>
           </div>
-          <button
-            type="button"
-            className="w-full py-3 rounded-xl border-2 border-secondary/40 text-secondary hover:bg-secondary/10 font-semibold transition-colors disabled:opacity-50"
+          <Button
+            variant="secondary"
+            fullWidth
             onClick={runBatch}
             disabled={loading}
           >
             {loading ? 'Running…' : 'Run 3 queries (batched)'}
-          </button>
+          </Button>
         </div>
 
         <div className="rounded-xl bg-card border border-edge p-6 flex flex-col min-h-[260px]">

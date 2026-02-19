@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { offlineQueue } from '../api';
 import type { QueuedRequest } from 'react-axios-client';
+import { Button } from './Button';
 import { FeatureCard, RawResponse } from './Common';
 
 const OfflineDemo: React.FC = () => {
@@ -98,20 +99,17 @@ const OfflineDemo: React.FC = () => {
             </p>
           </div>
           <div className="flex flex-col gap-3 mt-auto">
-            <button
-              type="button"
-              className="w-full py-3 rounded-xl bg-primary hover:bg-primary-hover text-white font-semibold transition-colors"
-              onClick={addRequest}
-            >
+            <Button variant="primary" fullWidth onClick={addRequest}>
               Add request to queue
-            </button>
-            <button
-              type="button"
-              className="w-full py-2 rounded-lg border border-red-500/20 text-red-400/80 hover:bg-red-500/10 text-xs font-bold uppercase transition-colors"
+            </Button>
+            <Button
+              variant="outlineDanger"
+              fullWidth
+              className="py-2 text-xs font-bold uppercase"
               onClick={clearQueue}
             >
               Clear queue
-            </button>
+            </Button>
           </div>
         </div>
 

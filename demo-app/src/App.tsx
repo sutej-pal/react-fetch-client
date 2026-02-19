@@ -4,19 +4,19 @@ import MutationDemo from './components/MutationDemo';
 import BatchDemo from './components/BatchDemo';
 import GraphQLDemo from './components/GraphQLDemo';
 import OfflineDemo from './components/OfflineDemo';
-import { useTheme } from './ThemeContext';
 import LoadingDemo from './components/LoadingDemo';
+import { Button } from './components/Button';
+import { useTheme } from './ThemeContext';
 
 function App() {
   const { theme, toggleTheme } = useTheme();
 
   return (
     <div className="min-h-screen max-w-5xl mx-auto px-4 py-10 sm:px-6 lg:px-8">
-      <header className="text-center mb-14 pt-6 relative">
-        <button
-          type="button"
+      <header className="text-center mb-14 pt-6 relative hidden">
+        <Button
+          variant="icon"
           onClick={toggleTheme}
-          className="absolute top-0 right-0 p-2 rounded-xl border border-edge bg-card hover:bg-panel transition-colors"
           title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
         >
@@ -29,7 +29,7 @@ function App() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
             </svg>
           )}
-        </button>
+        </Button>
         <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent mb-3">
           react-axios-client
         </h1>

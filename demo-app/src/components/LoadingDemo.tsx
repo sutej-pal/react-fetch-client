@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { usePokeGet, usePlaceholderGet } from '../api';
-import { FeatureCard, DataItem, RawResponse } from './Common';
+import { usePokeGet } from '../api';
+import { FeatureCard } from './Common';
 
 interface Pokemon {
   name: string;
@@ -15,15 +15,9 @@ interface Pokemon {
   };
 }
 
-interface Post {
-  id: number;
-  title: string;
-  body: string;
-}
-
 function status(
   loading: boolean,
-  data: Pokemon | Post[] | null,
+  data: Pokemon | null,
   time: number | null
 ): 'loading' | 'success' | 'cache' | null {
   if (loading) return 'loading';
@@ -38,26 +32,13 @@ const LoadingDemo: React.FC = () => {
   const {
     data: pokemon,
     loading: pokeLoading,
-    error: pokeError,
     responseTimeInMillis: pokeTime,
-    refetch: refetchPoke,
   } = usePokeGet<Pokemon>(`/pokemon/${pokemonName}`, {
     cache: true,
     cacheTTL: 60_000,
   });
 
-  const {
-    data: posts,
-    loading: postsLoading,
-    responseTimeInMillis: postsTime,
-    refetch: refetchPosts,
-  } = usePlaceholderGet<Post[]>('/posts?_limit=3');
-
-  const st = status(
-    pokeLoading || postsLoading,
-    pokemon ?? posts ?? null,
-    pokeTime ?? postsTime ?? null
-  );
+  const st = status(pokeLoading, pokemon, pokeTime);
 
   return (
     <FeatureCard

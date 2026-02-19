@@ -1,5 +1,6 @@
 import React, { ReactNode, useState } from "react";
 import { CircleDashed } from "lucide-react";
+import { Button } from "./Button";
 
 export type FeatureStatus =
   | "loading"
@@ -111,14 +112,10 @@ export const RawResponse: React.FC<RawResponseProps> = ({
   if (data == null) return null;
   return (
     <div className="mt-4">
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        className="text-xs font-semibold uppercase text-primary hover:text-secondary transition-colors"
-      >
+      <Button variant="link" onClick={() => setOpen(!open)}>
         {open ? "Hide " : "Show "}
         {title}
-      </button>
+      </Button>
       {open && (
         <pre className="mt-2 p-4 rounded-xl bg-code-bg text-code-fg text-xs border border-code-border overflow-auto max-h-48">
           {JSON.stringify(data, null, 2)}

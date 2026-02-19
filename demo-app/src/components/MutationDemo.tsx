@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { usePlaceholderPost, usePlaceholderDelete } from '../api';
+import { Button } from './Button';
 import { FeatureCard, DataItem, RawResponse } from './Common';
 
 interface Post {
@@ -76,14 +77,14 @@ const MutationDemo: React.FC = () => {
               className="flex-1 px-3 py-2 rounded-lg border border-edge bg-bg text-fg placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary text-sm"
               onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
             />
-            <button
-              type="button"
-              className="px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white text-sm font-semibold disabled:opacity-50 transition-all"
+            <Button
+              variant="primary"
+              size="sm"
               onClick={handleCreate}
               disabled={creating}
             >
               Publish
-            </button>
+            </Button>
           </div>
 
           {createError && (
@@ -107,13 +108,14 @@ const MutationDemo: React.FC = () => {
                   <DataItem label="User ID" value={newPost.userId} icon="👤" />
                 </div>
               </div>
-              <button
-                type="button"
-                className="w-full py-2 rounded-lg border border-edge text-muted hover:bg-panel text-xs font-semibold uppercase transition-colors"
+              <Button
+                variant="ghost"
+                fullWidth
+                className="py-2 text-xs uppercase"
                 onClick={resetCreate}
               >
                 Create another
-              </button>
+              </Button>
               <RawResponse data={newPost} title="raw response" />
             </div>
           ) : (
@@ -162,18 +164,16 @@ const MutationDemo: React.FC = () => {
                 ? 'DELETE completed successfully.'
                 : 'Click below to run DELETE for post 1.'}
             </p>
-            <button
-              type="button"
-              className={`mt-6 w-full py-2 rounded-xl font-semibold text-sm transition-all disabled:opacity-50 ${
-                deleteRes
-                  ? 'border border-edge text-muted hover:bg-panel'
-                  : 'bg-gradient-to-br from-red-500 to-red-700 text-white hover:brightness-110'
-              }`}
+            <Button
+              variant={deleteRes ? 'ghost' : 'danger'}
+              fullWidth
+              size="sm"
+              className="mt-6"
               onClick={deleteRes ? resetDelete : handleDelete}
               disabled={deleting}
             >
               {deleting ? 'Deleting…' : deleteRes ? 'Reset demo' : 'Confirm delete'}
-            </button>
+            </Button>
           </div>
           {deleteRes != null && (
             <RawResponse data={deleteRes} title="raw response" />
