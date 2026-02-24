@@ -26,11 +26,12 @@ export function isRetryableError(error: FetchError): boolean {
 export function calculateRetryDelay(
   attempt: number,
   baseDelay: number,
-  maxDelay: number = 30000
+  maxDelay: number = 30000,
+  jitterFn: () => number = () => Math.random() * 1000
 ): number {
   const delay = baseDelay * Math.pow(2, attempt - 1);
-  // Add jitter to prevent thundering herd
-  const jitter = Math.random() * 1000;
+  // Add jitter to prevent thundering herd (injectable for deterministic tests)
+  const jitter = jitterFn();
   return Math.min(delay + jitter, maxDelay);
 }
 

@@ -27,7 +27,7 @@ function status(
 }
 
 const LoadingDemo: React.FC = () => {
-  const [pokemonName, setPokemonName] = useState('pikachu');
+  const [pokemonName] = useState('pikachu');
 
   const {
     data: pokemon,

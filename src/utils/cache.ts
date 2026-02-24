@@ -1,5 +1,4 @@
-import type { FetchResponse } from '../types';
-import type { CacheEntry } from '../types';
+import type { FetchResponse, CacheEntry } from '../types';
 
 /**
  * Generate a cache key from request config
@@ -11,7 +10,9 @@ export function generateCacheKey(
 ): string {
   if (customKey) return customKey;
   
-  const paramString = params ? JSON.stringify(params) : '';
+  const paramString = params
+    ? JSON.stringify(params, Object.keys(params).sort((a, b) => a.localeCompare(b)))
+    : '';
   return `${url}:${paramString}`;
 }
 

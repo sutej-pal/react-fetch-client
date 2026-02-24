@@ -52,6 +52,19 @@ describe('Cache utilities', () => {
       const key = generateCacheKey('/posts', {});
       expect(key).toBe('/posts:{}');
     });
+
+    it('should produce identical keys regardless of param key order', () => {
+      const key1 = generateCacheKey('/posts', { b: 2, a: 1 });
+      const key2 = generateCacheKey('/posts', { a: 1, b: 2 });
+      expect(key1).toBe(key2);
+    });
+
+    it('should preserve param values when sorting keys', () => {
+      const key = generateCacheKey('/posts', { z: 'last', a: 'first', m: 'middle' });
+      expect(key).toContain('"a":"first"');
+      expect(key).toContain('"m":"middle"');
+      expect(key).toContain('"z":"last"');
+    });
   });
 
   describe('setCache and getCache', () => {

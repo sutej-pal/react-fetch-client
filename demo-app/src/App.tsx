@@ -5,6 +5,7 @@ import BatchDemo from './components/BatchDemo';
 import GraphQLDemo from './components/GraphQLDemo';
 import OfflineDemo from './components/OfflineDemo';
 import LoadingDemo from './components/LoadingDemo';
+import CacheDemo from './components/CacheDemo';
 import { Button } from './components/Button';
 import { useTheme } from './ThemeContext';
 
@@ -13,7 +14,7 @@ function App() {
 
   return (
     <div className="min-h-screen max-w-5xl mx-auto px-4 py-10 sm:px-6 lg:px-8">
-      <header className="text-center mb-14 pt-6 relative hidden">
+      <header className="text-center mb-14 pt-6 relative">
         <Button
           variant="icon"
           onClick={toggleTheme}
@@ -51,6 +52,9 @@ function App() {
         <section id="basic">
           <BasicDemo />
         </section>
+        <section id="caching">
+          <CacheDemo />
+        </section>
         <section id="abort">
           <AbortDemo />
         </section>
@@ -65,6 +69,9 @@ function App() {
         </section>
         <section id="offline">
           <OfflineDemo />
+        </section>
+        <section id="loading">
+          <LoadingDemo />
         </section>
       </main>
 

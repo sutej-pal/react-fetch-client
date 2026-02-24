@@ -1,7 +1,7 @@
 // ============================================
 // Factory API
 // ============================================
-export { createFetchClient, createFetchHooks } from './factory';
+export { createFetchClient, createFetchHooks, isCanceledError } from './factory';
 export type {
   FetchClientConfig,
   FetchClient,
@@ -32,6 +32,10 @@ export {
   clearCacheByPattern,
   isCacheValid,
 } from './utils/cache';
+
+// Cache adapters
+export type { CacheAdapter } from './cache';
+export { createMemoryCache, createLocalStorageCache } from './cache';
 
 // Retry utilities
 export {

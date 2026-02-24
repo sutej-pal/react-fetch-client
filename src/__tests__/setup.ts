@@ -1,8 +1,18 @@
+/**
+ * Vitest global test setup
+ *
+ * - Configures MSW server for API mocking
+ * - Imports @testing-library/jest-dom for extended DOM matchers
+ * - Compatible with React 18 + @testing-library/react
+ */
 import { afterAll, afterEach, beforeAll } from 'vitest';
+import '@testing-library/jest-dom/vitest';
 import { setupServer } from 'msw/node';
 import { http, HttpResponse } from 'msw';
 
+// ---------------------------------------------------------------------------
 // Mock data
+// ---------------------------------------------------------------------------
 export const mockPosts = [
   { id: 1, title: 'Post 1', body: 'Body 1' },
   { id: 2, title: 'Post 2', body: 'Body 2' },
@@ -10,7 +20,9 @@ export const mockPosts = [
 
 export const mockPost = { id: 1, title: 'Post 1', body: 'Body 1' };
 
-// MSW handlers
+// ---------------------------------------------------------------------------
+// MSW request handlers
+// ---------------------------------------------------------------------------
 export const handlers = [
   http.get('https://api.example.com/posts', () => {
     return HttpResponse.json(mockPosts);
@@ -25,17 +37,17 @@ export const handlers = [
   }),
 
   http.post('https://api.example.com/posts', async ({ request }) => {
-    const body = await request.json() as Record<string, unknown>;
+    const body = (await request.json()) as Record<string, unknown>;
     return HttpResponse.json({ id: 3, ...body }, { status: 201 });
   }),
 
   http.patch('https://api.example.com/posts/:id', async ({ params, request }) => {
-    const body = await request.json() as Record<string, unknown>;
+    const body = (await request.json()) as Record<string, unknown>;
     return HttpResponse.json({ id: Number(params.id), ...body });
   }),
 
   http.put('https://api.example.com/posts/:id', async ({ params, request }) => {
-    const body = await request.json() as Record<string, unknown>;
+    const body = (await request.json()) as Record<string, unknown>;
     return HttpResponse.json({ id: Number(params.id), ...body });
   }),
 
@@ -61,7 +73,9 @@ export const handlers = [
   }),
 ];
 
-// Setup MSW server
+// ---------------------------------------------------------------------------
+// MSW server lifecycle
+// ---------------------------------------------------------------------------
 export const server = setupServer(...handlers);
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'warn' }));

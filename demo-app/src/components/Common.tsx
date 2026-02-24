@@ -27,7 +27,6 @@ export const FeatureCard: React.FC<FeatureCardProps> = ({
   status,
   responseTime,
 }) => {
-  const isLoading = status === "loading";
   return (
     <div className="bg-white min-h-full p-8 rounded-2xl w-full">
       <div className="flex flex-wrap justify-between items-start gap-4 mb-6">

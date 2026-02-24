@@ -3,6 +3,8 @@ import {
   createFetchHooks,
   createBatchedFetch,
   createOfflineQueue,
+  createMemoryCache,
+  createLocalStorageCache,
 } from 'react-axios-client';
 import type { FetchRequestConfig, FetchResponse } from 'react-axios-client';
 
@@ -40,6 +42,22 @@ const pokeClient = createFetchClient({
 });
 
 export const { useGet: usePokeGet } = createFetchHooks(pokeClient);
+
+// Memory Cached Client
+export const memoryCachedClient = createFetchClient({
+  baseURL: 'https://jsonplaceholder.typicode.com',
+  cache: createMemoryCache(),
+});
+
+export const { useGet: useMemoryCachedGet } = createFetchHooks(memoryCachedClient);
+
+// LocalStorage Cached Client
+export const localStorageCachedClient = createFetchClient({
+  baseURL: 'https://jsonplaceholder.typicode.com',
+  cache: createLocalStorageCache('demo-cache:'),
+});
+
+export const { useGet: useLocalStorageCachedGet } = createFetchHooks(localStorageCachedClient);
 
 export const batchedFetch = createBatchedFetch(placeholderClient.instance, {
   maxBatchSize: 5,
