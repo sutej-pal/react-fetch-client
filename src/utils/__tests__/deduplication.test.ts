@@ -93,9 +93,14 @@ describe('deduplication utilities', () => {
     });
 
     it('should remove on reject', async () => {
-      const promise = Promise.reject(new Error('fail')) as unknown as Promise<FetchResponse<unknown>>;
+      let rejectFn!: (err: Error) => void;
+      const promise = new Promise<FetchResponse<unknown>>((_, reject) => {
+        rejectFn = reject;
+      });
       setPendingRequest('k', promise);
-      await promise.catch(() => {});
+      const expectation = expect(promise).rejects.toThrow('fail');
+      rejectFn(new Error('fail'));
+      await expectation;
       await new Promise((r) => setTimeout(r, 0));
       expect(isPending('k')).toBe(false);
     });

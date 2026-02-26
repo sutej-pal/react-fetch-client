@@ -1,11 +1,15 @@
 /**
  * Unit tests for usePost hook
  */
+import { afterAll, beforeAll, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { act } from 'react';
 import { createFetchClient, createFetchHooks } from '../../factory';
-import { setMockFetch, jsonResponse, emptyResponse } from '../jest.setup';
-import type { MockResponseLike } from '../jest.setup';
+import { setMockFetch, jsonResponse, emptyResponse, installMockFetch, restoreFetch } from '../mockFetch.setup';
+import type { MockResponseLike } from '../mockFetch.setup';
+
+beforeAll(installMockFetch);
+afterAll(restoreFetch);
 
 const baseURL = 'https://api.example.com';
 const client = createFetchClient({ baseURL });
@@ -70,7 +74,7 @@ describe('usePost', () => {
     });
 
     it('should call onSuccess with data, variables, and response', async () => {
-      const onSuccess = jest.fn();
+      const onSuccess = vi.fn();
       const { result } = renderHook(() => usePost('/posts', { onSuccess }));
 
       const variables = { title: 'Test' };
@@ -103,7 +107,7 @@ describe('usePost', () => {
     it('should call onError with error and variables', async () => {
       setMockFetch(async () => emptyResponse(400, 'Bad Request'));
 
-      const onError = jest.fn();
+      const onError = vi.fn();
       const { result } = renderHook(() => usePost('/posts', { onError }));
 
       const variables = { title: 'Test' };
@@ -154,7 +158,7 @@ describe('usePost', () => {
 
   describe('callbacks', () => {
     it('should call onMutate when mutation starts', async () => {
-      const onMutate = jest.fn();
+      const onMutate = vi.fn();
       const { result } = renderHook(() => usePost('/posts', { onMutate }));
 
       const variables = { title: 'Test' };

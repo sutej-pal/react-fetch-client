@@ -100,13 +100,18 @@ describe('Cache expiration during request', () => {
 describe('Concurrent execute()', () => {
   it('should resolve to the last request when execute() is called twice rapidly', async () => {
     let callCount = 0;
+    let resolveFirstRequest!: () => void;
+    const firstRequestStarted = new Promise<void>((r) => {
+      resolveFirstRequest = r;
+    });
     server.use(
       http.get('https://api.example.com/concurrent', async () => {
         callCount++;
         const count = callCount;
-        // First request is slower than the second
+        // First request waits so the second can be sent and complete first
         if (count === 1) {
-          await new Promise((resolve) => setTimeout(resolve, 200));
+          resolveFirstRequest();
+          await new Promise((resolve) => setTimeout(resolve, 150));
         }
         return HttpResponse.json({ result: count });
       }),
@@ -116,18 +121,16 @@ describe('Concurrent execute()', () => {
       useGet('/concurrent', { immediate: false }),
     );
 
-    // Fire two execute() calls in rapid succession
     let result2: unknown;
     await act(async () => {
       const p1 = result.current.execute();
+      await firstRequestStarted; // first request has count=1 and is waiting; now send the second
       const p2 = result.current.execute();
       const [, r2] = await Promise.all([p1, p2]);
       result2 = r2;
     });
 
-    // The second request should succeed
     expect(result2).toEqual({ result: 2 });
-    // Final state should reflect the second request
     expect(result.current.data).toEqual({ result: 2 });
     expect(result.current.loading).toBe(false);
     expect(result.current.error).toBeNull();

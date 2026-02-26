@@ -1,10 +1,14 @@
 /**
  * Unit tests for usePut hook
  */
+import { afterAll, beforeAll, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { act } from 'react';
 import { createFetchClient, createFetchHooks } from '../../factory';
-import { setMockFetch, jsonResponse, emptyResponse } from '../jest.setup';
+import { setMockFetch, jsonResponse, emptyResponse, installMockFetch, restoreFetch } from '../mockFetch.setup';
+
+beforeAll(installMockFetch);
+afterAll(restoreFetch);
 
 const baseURL = 'https://api.example.com';
 const client = createFetchClient({ baseURL });
@@ -33,7 +37,7 @@ describe('usePut', () => {
   });
 
   it('should call onSuccess with data, variables, response', async () => {
-    const onSuccess = jest.fn();
+    const onSuccess = vi.fn();
     const { result } = renderHook(() => usePut('/posts/1', { onSuccess }));
 
     const variables = { title: 'Put Test' };

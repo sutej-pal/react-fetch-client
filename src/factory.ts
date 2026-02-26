@@ -6,6 +6,19 @@ import { isRetryableError, calculateRetryDelay, sleep } from './utils/retry';
 import type { CacheAdapter } from './cache/types';
 import { createMemoryCache } from './cache/memoryCache';
 
+/** Use AbortController from the same realm as global fetch (e.g. undici in Node) so signal passes validation. */
+function createAbortController(): AbortController {
+  if (typeof process !== 'undefined' && process.versions?.node) {
+    try {
+      const undici = require('node:undici') as { AbortController?: typeof AbortController };
+      if (undici?.AbortController) return new undici.AbortController();
+    } catch {
+      // fall through to global
+    }
+  }
+  return new AbortController();
+}
+
 /**
  * Configuration for creating a fetch client
  */
@@ -196,7 +209,8 @@ function headersToRecord(headers: Headers): Record<string, string> {
 }
 
 function isAbortError(err: unknown): boolean {
-  return err instanceof Error && err.name === 'AbortError';
+  if (err instanceof Error && err.name === 'AbortError') return true;
+  return typeof err === 'object' && err !== null && (err as { name?: string }).name === 'AbortError';
 }
 
 /**
@@ -340,7 +354,7 @@ export function createFetchClient(config: FetchClientConfig): FetchClient {
     const method = (cfg.method ?? 'GET').toUpperCase();
     const timeoutMs = cfg.timeout ?? defaultTimeout;
 
-    const controller = new AbortController();
+    const controller = createAbortController();
     const signal = cfg.signal ?? controller.signal;
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -441,6 +455,7 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
     const adapterRef = useRef(resolvedAdapter);
     const urlRef = useRef(url);
     const paramsRef = useRef(params);
+    const runIdRef = useRef(0);
 
     useEffect(() => {
       urlRef.current = url;
@@ -499,7 +514,8 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
       overrideConfig?: Partial<FetchRequestConfig>
     ): Promise<T | null> => {
       abortControllerRef.current?.abort();
-      abortControllerRef.current = new AbortController();
+      abortControllerRef.current = createAbortController();
+      const thisRunId = ++runIdRef.current;
 
       const finalConfig: FetchRequestConfig = {
         url: urlRef.current,
@@ -508,27 +524,35 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
         signal: abortControllerRef.current.signal,
       };
 
-      const cachedResult = await checkCacheAndReturn(finalConfig);
-      if (cachedResult !== undefined) return cachedResult;
-
       if (mountedRef.current) {
         setLoading(true);
         setError(null);
       }
 
+      const cachedResult = await checkCacheAndReturn(finalConfig);
+      if (cachedResult !== undefined) return cachedResult;
+
       const maxAttempts = retry + 1;
       const startTime = performance.now();
 
+      const onSuccessOnlyIfLatest = (res: FetchResponse<T>): T => {
+        if (thisRunId !== runIdRef.current) return res.data as T;
+        return handleExecuteSuccess(res, startTime, finalConfig);
+      };
+
       const { result, lastError } = await executeRetryLoop<T>({
         maxAttempts, instance, config: finalConfig, abortControllerRef, retryDelay,
-        onRequestSuccess: (res) => handleExecuteSuccess(res, startTime, finalConfig),
+        onRequestSuccess: onSuccessOnlyIfLatest,
         mountedRef, setLoading
       });
-      if (result !== undefined) return result;
+      if (result !== undefined) {
+        if (thisRunId === runIdRef.current) return result;
+        return null;
+      }
 
       const endTime = performance.now();
 
-      if (mountedRef.current && lastError) {
+      if (mountedRef.current && lastError && thisRunId === runIdRef.current) {
         setData(null);
         setLoading(false);
         setError(lastError);
@@ -627,7 +651,7 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
 
     const mutate = useCallback(async (variables: V): Promise<T | null> => {
       abortControllerRef.current?.abort();
-      abortControllerRef.current = new AbortController();
+      abortControllerRef.current = createAbortController();
 
       onMutate?.(variables);
 

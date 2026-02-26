@@ -1,11 +1,15 @@
 /**
  * Unit tests for useGet hook (createFetchHooks().useGet)
- * Uses Jest + React Testing Library renderHook + mocked fetch.
+ * Uses Vitest + React Testing Library renderHook + mocked fetch.
  */
+import { afterAll, beforeAll, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { act } from 'react';
 import { createFetchClient, createFetchHooks } from '../../factory';
-import { setMockFetch, jsonResponse, emptyResponse, emptyJsonResponse } from '../jest.setup';
+import { setMockFetch, jsonResponse, emptyResponse, emptyJsonResponse, installMockFetch, restoreFetch } from '../mockFetch.setup';
+
+beforeAll(installMockFetch);
+afterAll(restoreFetch);
 
 const baseURL = 'https://api.example.com';
 
@@ -62,7 +66,7 @@ describe('useGet', () => {
       const data = { ok: true };
       setMockFetch(async () => jsonResponse(data));
 
-      const onSuccess = jest.fn();
+      const onSuccess = vi.fn();
       const { result } = renderHook(() => useGet('/posts', { onSuccess }));
 
       await waitFor(() => {
@@ -92,7 +96,7 @@ describe('useGet', () => {
     it('should call onError callback on failure', async () => {
       setMockFetch(async () => emptyResponse(404, 'Not Found'));
 
-      const onError = jest.fn();
+      const onError = vi.fn();
       const { result } = renderHook(() => useGet('/missing', { onError }));
 
       await waitFor(() => {

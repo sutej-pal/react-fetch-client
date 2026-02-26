@@ -2,11 +2,9 @@
  * Vitest global test setup
  *
  * - Configures MSW server for API mocking
- * - Imports @testing-library/jest-dom for extended DOM matchers
  * - Compatible with React 18 + @testing-library/react
  */
 import { afterAll, afterEach, beforeAll } from 'vitest';
-import '@testing-library/jest-dom/vitest';
 import { setupServer } from 'msw/node';
 import { http, HttpResponse } from 'msw';
 

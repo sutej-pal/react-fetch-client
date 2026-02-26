@@ -5,8 +5,8 @@ import {
   createOfflineQueue,
   createMemoryCache,
   createLocalStorageCache,
-} from 'react-axios-client';
-import type { FetchRequestConfig, FetchResponse } from 'react-axios-client';
+} from 'react-fetch-client';
+import type { FetchRequestConfig, FetchResponse } from 'react-fetch-client';
 
 const placeholderClient = createFetchClient({
   baseURL: 'https://jsonplaceholder.typicode.com',

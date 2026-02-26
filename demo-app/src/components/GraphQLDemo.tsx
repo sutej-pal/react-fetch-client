@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { createGraphQLBatcher } from 'react-axios-client';
+import { createGraphQLBatcher } from 'react-fetch-client';
 import { Button } from './Button';
-import type { FetchClientInstance, FetchRequestConfig, FetchResponse } from 'react-axios-client';
+import type { FetchClientInstance, FetchRequestConfig, FetchResponse } from 'react-fetch-client';
 import { FeatureCard, RawResponse } from './Common';
 
 interface GraphQLQuery {

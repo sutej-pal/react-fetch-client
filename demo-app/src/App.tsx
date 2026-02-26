@@ -32,7 +32,7 @@ function App() {
           )}
         </Button>
         <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent mb-3">
-          react-axios-client
+          react-fetch-client
         </h1>
         <p className="text-muted text-lg max-w-2xl mx-auto">
           Lightweight React hooks for data fetching with native fetch: factory-based API, TypeScript,
@@ -76,7 +76,7 @@ function App() {
       </main>
 
       <footer className="mt-16 py-8 border-t border-edge text-center text-muted text-sm">
-        react-axios-client showcase — every feature demonstrated above
+        react-fetch-client showcase — every feature demonstrated above
       </footer>
     </div>
   );

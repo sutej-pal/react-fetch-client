@@ -1,8 +1,9 @@
 /**
- * Jest setup: mock global fetch so tests never hit the network.
+ * Mock fetch setup: mock global fetch so tests never hit the network.
  * Tests control behavior by setting (globalThis as any).__mockFetchImpl.
- * Uses a minimal fetch Response-like object (no undici; jsdom-safe).
+ * Used by tests in __tests__/mockFetch/ that need a controlled fetch (overrides MSW).
  */
+import { vi } from 'vitest';
 
 export type MockResponseLike = {
   ok: boolean;
@@ -96,10 +97,27 @@ async function defaultMockFetch(
   return createMockResponse(JSON.stringify(data), 200, "OK");
 }
 
-globalThis.fetch = jest.fn(defaultMockFetch) as unknown as typeof fetch;
+let savedFetch: typeof fetch | null = null;
+
+/** Install our mock fetch (call from mockFetch/* tests in beforeAll so it overrides MSW). */
+export function installMockFetch(): void {
+  savedFetch = globalThis.fetch;
+  globalThis.fetch = vi.fn(defaultMockFetch) as unknown as typeof fetch;
+  (globalThis as any).__mockFetchImpl = null;
+}
+
+/** Restore fetch after mockFetch/* tests (call in afterAll) so other test files get MSW back. */
+export function restoreFetch(): void {
+  if (savedFetch != null) {
+    globalThis.fetch = savedFetch;
+    savedFetch = null;
+  }
+}
+
+globalThis.fetch = vi.fn(defaultMockFetch) as unknown as typeof fetch;
 
 beforeEach(() => {
-  jest.clearAllMocks();
+  vi.clearAllMocks();
   (globalThis as any).__mockFetchImpl = null;
 });
 

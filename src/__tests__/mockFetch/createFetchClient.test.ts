@@ -1,10 +1,13 @@
 /**
  * Unit tests for createFetchClient
- * Uses Jest + mocked global fetch (no real network).
+ * Uses Vitest + mocked global fetch (no real network).
  */
-/// <reference types="jest" />
+import { afterAll, beforeAll, vi } from 'vitest';
 import { createFetchClient } from '../../factory';
-import { setMockFetch, jsonResponse, emptyResponse, emptyJsonResponse } from '../jest.setup';
+import { setMockFetch, jsonResponse, emptyResponse, emptyJsonResponse, installMockFetch, restoreFetch } from '../mockFetch.setup';
+
+beforeAll(installMockFetch);
+afterAll(restoreFetch);
 
 describe('createFetchClient', () => {
   const baseURL = 'https://api.example.com';
@@ -91,8 +94,8 @@ describe('createFetchClient', () => {
 
     it('should make POST request with body', async () => {
       const body = { title: 'New Post', body: 'Content' };
-      setMockFetch(async (init) => {
-        const rawBody = (init as Request).body;
+      setMockFetch(async (_input, init) => {
+        const rawBody = init?.body;
         let parsed: unknown = null;
         if (typeof rawBody === 'string') {
           try {
@@ -149,7 +152,7 @@ describe('createFetchClient', () => {
 
   describe('interceptors', () => {
     it('should call onRequest interceptor before sending', async () => {
-      const onRequest = jest.fn((config) => ({ ...config, headers: { ...config.headers, 'X-Test': 'yes' } }));
+      const onRequest = vi.fn((config) => ({ ...config, headers: { ...config.headers, 'X-Test': 'yes' } }));
       setMockFetch(async (_input, init) => {
         expect((init?.headers as Record<string, string>)?.['X-Test']).toBe('yes');
         return jsonResponse({});
@@ -168,7 +171,7 @@ describe('createFetchClient', () => {
     });
 
     it('should call onResponse interceptor on success', async () => {
-      const onResponse = jest.fn((response) => response);
+      const onResponse = vi.fn((response) => response);
       setMockFetch(async () => jsonResponse({ data: 1 }));
 
       const client = createFetchClient({ baseURL, onResponse });
@@ -183,7 +186,7 @@ describe('createFetchClient', () => {
     });
 
     it('should call onError interceptor on HTTP error (4xx/5xx)', async () => {
-      const onError = jest.fn();
+      const onError = vi.fn();
       setMockFetch(async () => emptyResponse(500, 'Internal Server Error'));
 
       const client = createFetchClient({ baseURL, onError });
@@ -196,7 +199,7 @@ describe('createFetchClient', () => {
     });
 
     it('should call onError interceptor on network/abort', async () => {
-      const onError = jest.fn();
+      const onError = vi.fn();
       setMockFetch(async () => {
         throw new DOMException('Aborted', 'AbortError');
       });

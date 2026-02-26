@@ -1,10 +1,14 @@
 /**
  * Unit tests for usePatch hook
  */
+import { afterAll, beforeAll, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { act } from 'react';
 import { createFetchClient, createFetchHooks } from '../../factory';
-import { setMockFetch, jsonResponse, emptyResponse } from '../jest.setup';
+import { setMockFetch, jsonResponse, emptyResponse, installMockFetch, restoreFetch } from '../mockFetch.setup';
+
+beforeAll(installMockFetch);
+afterAll(restoreFetch);
 
 const baseURL = 'https://api.example.com';
 const client = createFetchClient({ baseURL });
@@ -33,8 +37,8 @@ describe('usePatch', () => {
   });
 
   it('should call onSuccess and onMutate', async () => {
-    const onSuccess = jest.fn();
-    const onMutate = jest.fn();
+    const onSuccess = vi.fn();
+    const onMutate = vi.fn();
     const { result } = renderHook(() =>
       usePatch('/posts/1', { onSuccess, onMutate })
     );
@@ -55,7 +59,7 @@ describe('usePatch', () => {
   it('should handle errors and call onError', async () => {
     setMockFetch(async () => emptyResponse(404, 'Not Found'));
 
-    const onError = jest.fn();
+    const onError = vi.fn();
     const { result } = renderHook(() => usePatch('/posts/999', { onError }));
 
     await act(async () => {

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { offlineQueue } from '../api';
-import type { QueuedRequest } from 'react-axios-client';
+import type { QueuedRequest } from 'react-fetch-client';
 import { Button } from './Button';
 import { FeatureCard, RawResponse } from './Common';
 
