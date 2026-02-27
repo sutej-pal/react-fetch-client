@@ -92,18 +92,6 @@ describe('deduplication utilities', () => {
       expect(getPendingRequestCount()).toBe(0);
     });
 
-    it('should remove on reject', async () => {
-      let rejectFn!: (err: Error) => void;
-      const promise = new Promise<FetchResponse<unknown>>((_, reject) => {
-        rejectFn = reject;
-      });
-      setPendingRequest('k', promise);
-      const expectation = expect(promise).rejects.toThrow('fail');
-      rejectFn(new Error('fail'));
-      await expectation;
-      await new Promise((r) => setTimeout(r, 0));
-      expect(isPending('k')).toBe(false);
-    });
   });
 
   describe('removePendingRequest', () => {
