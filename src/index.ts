@@ -3,6 +3,7 @@
 // ============================================
 export { createFetchClient, createFetchHooks, isCanceledError } from './factory';
 export type {
+  CachePolicy,
   FetchClientConfig,
   FetchClient,
   FetchClientInstance,
@@ -17,7 +18,7 @@ export type {
 // Types
 // ============================================
 export { FetchError } from './types';
-export type { CacheEntry, FetchRequestConfig, FetchResponse } from './types';
+export type { CacheEntry, FetchRequestConfig, FetchResponse, ResponseType } from './types';
 
 // ============================================
 // Utilities
@@ -35,14 +36,16 @@ export {
 
 // Cache adapters
 export type { CacheAdapter } from './cache';
-export { createMemoryCache, createLocalStorageCache } from './cache';
+export {
+  createMemoryCache,
+  createLocalStorageCache,
+  createSessionStorageCache,
+  createIndexedDBCache,
+} from './cache';
+export type { IndexedDBCacheOptions } from './cache';
 
 // Retry utilities
-export {
-  isRetryableError,
-  calculateRetryDelay,
-  sleep,
-} from './utils/retry';
+export { isRetryableError, calculateRetryDelay, sleep } from './utils/retry';
 
 // Deduplication utilities
 export {
@@ -57,11 +60,7 @@ export {
 } from './utils/deduplication';
 
 // Offline queue utilities
-export {
-  OfflineQueue,
-  getOfflineQueue,
-  createOfflineQueue,
-} from './utils/offline';
+export { OfflineQueue, getOfflineQueue, createOfflineQueue } from './utils/offline';
 export type { QueuedRequest, OfflineQueueOptions } from './utils/offline';
 
 // Batch utilities

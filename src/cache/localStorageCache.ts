@@ -24,9 +24,7 @@ interface StoredEntry<T> {
  * });
  * ```
  */
-export function createLocalStorageCache<T = unknown>(
-  prefix: string = 'rfc:'
-): CacheAdapter<T> {
+export function createLocalStorageCache<T = unknown>(prefix: string = 'rfc:'): CacheAdapter<T> {
   function prefixedKey(key: string): string {
     return `${prefix}${key}`;
   }
@@ -51,9 +49,13 @@ export function createLocalStorageCache<T = unknown>(
     },
 
     set(key: string, value: T, options?: { ttl?: number }): void {
+      let expiry = 0;
+      if (options?.ttl) {
+        expiry = Date.now() + options.ttl;
+      }
       const entry: StoredEntry<T> = {
         data: value,
-        expiry: options?.ttl ? Date.now() + options.ttl : 0,
+        expiry,
       };
       try {
         localStorage.setItem(prefixedKey(key), JSON.stringify(entry));

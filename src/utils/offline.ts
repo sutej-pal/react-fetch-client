@@ -34,9 +34,14 @@ export class OfflineQueue {
   private queue: QueuedRequest[] = [];
   private options: Required<OfflineQueueOptions>;
   private listeners: Set<(queue: QueuedRequest[]) => void> = new Set();
-  private isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+  private isOnline: boolean;
 
   constructor(options: OfflineQueueOptions = {}) {
+    if (typeof navigator !== 'undefined') {
+      this.isOnline = navigator.onLine;
+    } else {
+      this.isOnline = true;
+    }
     this.options = { ...DEFAULT_OPTIONS, ...options };
     this.loadFromStorage();
     this.setupEventListeners();
@@ -80,7 +85,7 @@ export class OfflineQueue {
   }
 
   private notifyListeners(): void {
-    this.listeners.forEach(listener => listener([...this.queue]));
+    this.listeners.forEach((listener) => listener([...this.queue]));
   }
 
   private generateId(): string {
@@ -100,10 +105,13 @@ export class OfflineQueue {
   enqueue(config: FetchRequestConfig, priority = 0): string {
     if (this.queue.length >= this.options.maxQueueSize) {
       // Remove lowest priority item
-      const lowestPriority = this.queue.reduce((min, req) => 
-        req.priority < min.priority ? req : min
-      );
-      this.queue = this.queue.filter(req => req.id !== lowestPriority.id);
+      const lowestPriority = this.queue.reduce((min, req) => {
+        if (req.priority < min.priority) {
+          return req;
+        }
+        return min;
+      });
+      this.queue = this.queue.filter((req) => req.id !== lowestPriority.id);
     }
 
     const request: QueuedRequest = {
@@ -127,7 +135,7 @@ export class OfflineQueue {
    * Remove a request from the queue
    */
   dequeue(id: string): QueuedRequest | null {
-    const index = this.queue.findIndex(req => req.id === id);
+    const index = this.queue.findIndex((req) => req.id === id);
     if (index === -1) return null;
 
     const [request] = this.queue.splice(index, 1);
@@ -171,11 +179,11 @@ export class OfflineQueue {
    * Increment retry count for a request
    */
   incrementRetry(id: string): boolean {
-    const request = this.queue.find(req => req.id === id);
+    const request = this.queue.find((req) => req.id === id);
     if (!request) return false;
 
     request.retryCount++;
-    
+
     if (request.retryCount >= request.maxRetries) {
       this.dequeue(id);
       return false;

@@ -6,7 +6,14 @@ import { afterAll, beforeAll, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { act } from 'react';
 import { createFetchClient, createFetchHooks } from '../../factory';
-import { setMockFetch, jsonResponse, emptyResponse, emptyJsonResponse, installMockFetch, restoreFetch } from '../mockFetch.setup';
+import {
+  setMockFetch,
+  jsonResponse,
+  emptyResponse,
+  emptyJsonResponse,
+  installMockFetch,
+  restoreFetch,
+} from '../mockFetch.setup';
 
 beforeAll(installMockFetch);
 afterAll(restoreFetch);
@@ -19,6 +26,8 @@ describe('useGet', () => {
 
   beforeEach(() => {
     setMockFetch(async () => jsonResponse({ items: [1, 2, 3] }));
+    // Ensure cache doesn't leak across tests (shared client adapter)
+    client.cacheAdapter?.clear?.();
   });
 
   describe('loading state', () => {
@@ -131,8 +140,12 @@ describe('useGet', () => {
 
     it('should execute with optional config override', async () => {
       setMockFetch(async (input) => {
-        const url = typeof input === 'string' ? input : (input as Request).url;
-        return jsonResponse({ url });
+        if (typeof input === 'string') {
+          url = input;
+        } else {
+          url = (input as Request).url;
+        }
+        return jsonResponse({});
       });
 
       const { result } = renderHook(() => useGet('/posts', { immediate: false }));
@@ -187,7 +200,9 @@ describe('useGet', () => {
       expect(result.current.loading).toBe(false);
       expect(result.current.data).toBeNull();
       // Note: hook may set error to FetchError(ERR_CANCELED) when client wraps AbortError; loading and data are cleared
-      expect(result.current.error === null || (result.current.error as any)?.code === 'ERR_CANCELED').toBe(true);
+      expect(
+        result.current.error === null || (result.current.error as any)?.code === 'ERR_CANCELED'
+      ).toBe(true);
     });
 
     it('should abort with clear: false and keep existing data', async () => {
@@ -236,9 +251,7 @@ describe('useGet', () => {
         return jsonResponse({ success: true });
       });
 
-      const { result } = renderHook(() =>
-        useGet('/flaky', { retry: 3, retryDelay: 10 })
-      );
+      const { result } = renderHook(() => useGet('/flaky', { retry: 3, retryDelay: 10 }));
 
       await waitFor(
         () => {
@@ -258,9 +271,7 @@ describe('useGet', () => {
         return emptyResponse(400, 'Bad Request');
       });
 
-      const { result } = renderHook(() =>
-        useGet('/bad', { retry: 2, retryDelay: 10 })
-      );
+      const { result } = renderHook(() => useGet('/bad', { retry: 2, retryDelay: 10 }));
 
       await waitFor(() => {
         expect(result.current.loading).toBe(false);
@@ -279,9 +290,7 @@ describe('useGet', () => {
         return jsonResponse({ id: fetchCalls });
       });
 
-      const { result } = renderHook(() =>
-        useGet('/posts', { cache: true, cacheTTL: 60000 })
-      );
+      const { result } = renderHook(() => useGet('/posts', { cache: true, cacheTTL: 60000 }));
 
       await waitFor(() => {
         expect(result.current.loading).toBe(false);
@@ -297,6 +306,142 @@ describe('useGet', () => {
       // Cache hit: same data, no new fetch (execute() in useGet does check cache first)
       expect(result.current.data).toEqual({ id: 1 });
       expect(fetchCalls).toBe(1);
+    });
+
+    it('should support cachePolicy: cache-first (same behavior as cache: true)', async () => {
+      let fetchCalls = 0;
+      setMockFetch(async () => {
+        fetchCalls++;
+        return jsonResponse({ id: fetchCalls });
+      });
+
+      const { result } = renderHook(() =>
+        useGet('/posts', { cachePolicy: 'cache-first', cacheTTL: 60000 })
+      );
+
+      await waitFor(() => {
+        expect(result.current.loading).toBe(false);
+      });
+      expect(result.current.data).toEqual({ id: 1 });
+      expect(fetchCalls).toBe(1);
+
+      await act(async () => {
+        await result.current.execute();
+      });
+
+      expect(result.current.data).toEqual({ id: 1 });
+      expect(fetchCalls).toBe(1);
+    });
+
+    it('should always hit network with cachePolicy: network-only (but still write cache)', async () => {
+      let fetchCalls = 0;
+      setMockFetch(async () => {
+        fetchCalls++;
+        return jsonResponse({ id: fetchCalls });
+      });
+
+      const { result } = renderHook(() =>
+        useGet('/posts', { cachePolicy: 'network-only', cacheTTL: 60000 })
+      );
+
+      await waitFor(() => {
+        expect(result.current.loading).toBe(false);
+      });
+      expect(result.current.data).toEqual({ id: 1 });
+      expect(fetchCalls).toBe(1);
+
+      await act(async () => {
+        await result.current.execute();
+      });
+
+      expect(result.current.data).toEqual({ id: 2 });
+      expect(fetchCalls).toBe(2);
+
+      // network-only should have written the cache; a cache-first hook should now hit it without fetching
+      const { result: cacheFirst } = renderHook(() =>
+        useGet('/posts', { immediate: false, cachePolicy: 'cache-first', cacheTTL: 60000 })
+      );
+
+      await act(async () => {
+        await cacheFirst.current.execute();
+      });
+
+      expect(cacheFirst.current.data).toEqual({ id: 2 });
+      expect(fetchCalls).toBe(2);
+    });
+
+    it('should fall back to cache on error with cachePolicy: network-first', async () => {
+      // Populate cache
+      setMockFetch(async () => jsonResponse({ cached: true }));
+      const { result } = renderHook(() =>
+        useGet('/network-first', { cachePolicy: 'cache-first', cacheTTL: 60000 })
+      );
+
+      await waitFor(() => {
+        expect(result.current.loading).toBe(false);
+      });
+      expect(result.current.data).toEqual({ cached: true });
+
+      // Now force network failure and ensure we get cached data
+      setMockFetch(async () => emptyResponse(503, 'Service Unavailable'));
+      const { result: nf } = renderHook(() =>
+        useGet('/network-first', {
+          immediate: false,
+          cachePolicy: 'network-first',
+          cacheTTL: 60000,
+        })
+      );
+
+      await act(async () => {
+        await nf.current.execute();
+      });
+
+      expect(nf.current.data).toEqual({ cached: true });
+      expect(nf.current.error).toBeNull();
+    });
+
+    it('should respect per-API TTL configured on the client', async () => {
+      let now = 1_000_000;
+      const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => now);
+      try {
+        let fetchCalls = 0;
+        setMockFetch(async () => {
+          fetchCalls++;
+          return jsonResponse({ id: fetchCalls });
+        });
+
+        const ttlClient = createFetchClient({
+          baseURL,
+          cachePolicies: { '/ttl': 'cache-first' },
+          cacheTTLs: { '/ttl': 50 },
+        });
+        const { useGet: useTtlGet } = createFetchHooks(ttlClient);
+
+        const { result } = renderHook(() => useTtlGet('/ttl', { cachePolicy: 'cache-first' }));
+
+        await waitFor(() => {
+          expect(result.current.loading).toBe(false);
+        });
+        expect(result.current.data).toEqual({ id: 1 });
+        expect(fetchCalls).toBe(1);
+
+        // Cache hit before TTL expiry
+        await act(async () => {
+          await result.current.execute();
+        });
+        expect(result.current.data).toEqual({ id: 1 });
+        expect(fetchCalls).toBe(1);
+
+        // Expire TTL and ensure we refetch
+        now += 60;
+        await act(async () => {
+          await result.current.execute();
+        });
+        expect(result.current.data).toEqual({ id: 2 });
+        expect(fetchCalls).toBe(2);
+      } finally {
+        nowSpy.mockRestore();
+      }
     });
 
     it('should use custom cacheKey when provided', async () => {
@@ -344,12 +489,9 @@ describe('useGet', () => {
     it('should apply transform to response data', async () => {
       setMockFetch(async () => jsonResponse([{ id: 1 }, { id: 2 }]));
 
-      const transform = (data: unknown) =>
-        (data as { id: number }[]).map((x) => x.id);
+      const transform = (data: unknown) => (data as { id: number }[]).map((x) => x.id);
 
-      const { result } = renderHook(() =>
-        useGet('/posts', { transform })
-      );
+      const { result } = renderHook(() => useGet('/posts', { transform }));
 
       await waitFor(() => {
         expect(result.current.loading).toBe(false);
@@ -363,13 +505,15 @@ describe('useGet', () => {
     it('should pass params to request URL', async () => {
       let capturedUrl = '';
       setMockFetch(async (input) => {
-        capturedUrl = typeof input === 'string' ? input : (input as Request).url;
+        if (typeof input === 'string') {
+          capturedUrl = input;
+        } else {
+          capturedUrl = (input as Request).url;
+        }
         return jsonResponse({});
       });
 
-      const { result } = renderHook(() =>
-        useGet('/posts', { params: { userId: 1, sort: 'asc' } })
-      );
+      const { result } = renderHook(() => useGet('/posts', { params: { userId: 1, sort: 'asc' } }));
 
       await waitFor(() => {
         expect(result.current.loading).toBe(false);

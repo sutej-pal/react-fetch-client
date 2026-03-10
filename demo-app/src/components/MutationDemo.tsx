@@ -50,8 +50,51 @@ const MutationDemo: React.FC = () => {
   };
 
   const loading = creating || deleting;
-  const status: 'loading' | 'success' | null = loading ? 'loading' : newPost || deleteRes ? 'success' : null;
-  const responseTime = createTime ?? deleteTime ?? undefined;
+  let status: 'loading' | 'success' | null = null;
+  if (loading) {
+    status = 'loading';
+  } else if (newPost || deleteRes) {
+    status = 'success';
+  }
+
+  let responseTime: number | undefined = undefined;
+  if (createTime !== null) {
+    responseTime = createTime;
+  } else if (deleteTime !== null) {
+    responseTime = deleteTime;
+  }
+
+  let createResultContent: React.ReactNode;
+  if (newPost) {
+    createResultContent = (
+      <div className="space-y-4">
+        <div className="p-4 rounded-xl bg-primary/5 border border-primary/20">
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-[0.65rem] font-bold uppercase text-primary tracking-wide">
+              New post
+            </span>
+            <span className="text-[0.65rem] text-muted">ID: {newPost.id}</span>
+          </div>
+          <h5 className="m-0 text-base font-bold text-fg">{newPost.title}</h5>
+          <p className="text-sm text-muted mt-2 mb-4">{newPost.body}</p>
+          <div className="pt-3 border-t border-edge space-y-0">
+            <DataItem label="User ID" value={newPost.userId} icon="👤" />
+          </div>
+        </div>
+        <Button variant="ghost" fullWidth className="py-2 text-xs uppercase" onClick={resetCreate}>
+          Create another
+        </Button>
+        <RawResponse data={newPost} title="raw response" />
+      </div>
+    );
+  } else {
+    createResultContent = (
+      <div className="flex flex-col items-center justify-center py-10 border-2 border-dashed border-edge rounded-xl text-muted/50">
+        <span className="text-3xl mb-2">📝</span>
+        <p className="text-xs font-semibold uppercase">Draft</p>
+      </div>
+    );
+  }
 
   return (
     <FeatureCard
@@ -77,12 +120,7 @@ const MutationDemo: React.FC = () => {
               className="flex-1 px-3 py-2 rounded-lg border border-edge bg-bg text-fg placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary text-sm"
               onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
             />
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={handleCreate}
-              disabled={creating}
-            >
+            <Button variant="primary" size="sm" onClick={handleCreate} disabled={creating}>
               Publish
             </Button>
           </div>
@@ -93,52 +131,23 @@ const MutationDemo: React.FC = () => {
             </div>
           )}
 
-          {newPost ? (
-            <div className="space-y-4">
-              <div className="p-4 rounded-xl bg-primary/5 border border-primary/20">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="text-[0.65rem] font-bold uppercase text-primary tracking-wide">
-                    New post
-                  </span>
-                  <span className="text-[0.65rem] text-muted">ID: {newPost.id}</span>
-                </div>
-                <h5 className="m-0 text-base font-bold text-fg">{newPost.title}</h5>
-                <p className="text-sm text-muted mt-2 mb-4">{newPost.body}</p>
-                <div className="pt-3 border-t border-edge space-y-0">
-                  <DataItem label="User ID" value={newPost.userId} icon="👤" />
-                </div>
-              </div>
-              <Button
-                variant="ghost"
-                fullWidth
-                className="py-2 text-xs uppercase"
-                onClick={resetCreate}
-              >
-                Create another
-              </Button>
-              <RawResponse data={newPost} title="raw response" />
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-10 border-2 border-dashed border-edge rounded-xl text-muted/50">
-              <span className="text-3xl mb-2">📝</span>
-              <p className="text-xs font-semibold uppercase">Draft</p>
-            </div>
-          )}
+          {createResultContent}
         </div>
 
         <div className="rounded-xl bg-card border border-edge p-6 flex flex-col">
           <h4 className="text-accent font-bold mt-0 mb-2">Delete post</h4>
           <p className="text-muted text-sm mb-6">
-            <code className="text-accent/80">useDelete</code> runs DELETE; the UI reflects the result.
+            <code className="text-accent/80">useDelete</code> runs DELETE; the UI reflects the
+            result.
           </p>
 
           <div className="p-6 rounded-xl bg-panel border border-edge flex flex-col items-center text-center">
             <div
               className={`p-4 rounded-full mb-4 transition-all duration-300 ${
-                deleteRes ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/10 text-red-400'
+                (deleteRes && 'bg-emerald-500/20 text-emerald-400') || 'bg-red-500/10 text-red-400'
               }`}
             >
-              {deleteRes ? (
+              {deleteRes && (
                 <svg className="w-8 h-8" fill="currentColor" viewBox="0 0 20 20">
                   <path
                     fillRule="evenodd"
@@ -146,7 +155,8 @@ const MutationDemo: React.FC = () => {
                     clipRule="evenodd"
                   />
                 </svg>
-              ) : (
+              )}
+              {!deleteRes && (
                 <svg className="w-8 h-8" fill="currentColor" viewBox="0 0 20 20">
                   <path
                     fillRule="evenodd"
@@ -157,27 +167,27 @@ const MutationDemo: React.FC = () => {
               )}
             </div>
             <h5 className="m-0 text-fg font-bold">
-              {deleteRes ? 'Item removed' : 'Target post #1'}
+              {deleteRes && 'Item removed'}
+              {!deleteRes && 'Target post #1'}
             </h5>
             <p className="text-xs text-muted mt-2 max-w-[200px]">
-              {deleteRes
-                ? 'DELETE completed successfully.'
-                : 'Click below to run DELETE for post 1.'}
+              {deleteRes && 'DELETE completed successfully.'}
+              {!deleteRes && 'Click below to run DELETE for post 1.'}
             </p>
             <Button
-              variant={deleteRes ? 'ghost' : 'danger'}
+              variant={(deleteRes && 'ghost') || 'danger'}
               fullWidth
               size="sm"
               className="mt-6"
-              onClick={deleteRes ? resetDelete : handleDelete}
+              onClick={(deleteRes && resetDelete) || handleDelete}
               disabled={deleting}
             >
-              {deleting ? 'Deleting…' : deleteRes ? 'Reset demo' : 'Confirm delete'}
+              {deleting && 'Deleting…'}
+              {!deleting && deleteRes && 'Reset demo'}
+              {!deleting && !deleteRes && 'Confirm delete'}
             </Button>
           </div>
-          {deleteRes != null && (
-            <RawResponse data={deleteRes} title="raw response" />
-          )}
+          {deleteRes != null && <RawResponse data={deleteRes} title="raw response" />}
         </div>
       </div>
     </FeatureCard>

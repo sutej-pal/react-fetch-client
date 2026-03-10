@@ -1,14 +1,8 @@
-import React, { ReactNode, useState } from "react";
-import { CircleDashed } from "lucide-react";
-import { Button } from "./Button";
+import React, { ReactNode, useState } from 'react';
+import { CircleDashed } from 'lucide-react';
+import { Button } from './Button';
 
-export type FeatureStatus =
-  | "loading"
-  | "success"
-  | "error"
-  | "cache"
-  | "offline"
-  | null;
+export type FeatureStatus = 'loading' | 'success' | 'error' | 'cache' | 'offline' | null;
 
 interface FeatureCardProps {
   title: string;
@@ -28,7 +22,7 @@ export const FeatureCard: React.FC<FeatureCardProps> = ({
   responseTime,
 }) => {
   return (
-    <div className="bg-white min-h-full p-8 rounded-2xl w-full">
+    <div className="bg-card border border-edge min-h-full p-8 rounded-2xl w-full">
       <div className="flex flex-wrap justify-between items-start gap-4 mb-6">
         <div>
           <h3 className="m-0 text-2xl font-bold text-primary">{title}</h3>
@@ -45,7 +39,7 @@ export const FeatureCard: React.FC<FeatureCardProps> = ({
               {responseTime}ms
             </span>
           )}
-          {status === "loading" && (
+          {status === 'loading' && (
             <>
               <span className="px-3 py-1 rounded-full text-xs font-semibold bg-primary text-white">
                 Loading
@@ -53,22 +47,22 @@ export const FeatureCard: React.FC<FeatureCardProps> = ({
               <CircleDashed className="animate-spin [animation-duration:1.5s] w-4 h-4 text-primary" />
             </>
           )}
-          {status === "success" && (
+          {status === 'success' && (
             <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500 text-white">
               Success
             </span>
           )}
-          {status === "error" && (
+          {status === 'error' && (
             <span className="px-3 py-1 rounded-full text-xs font-semibold bg-red-500 text-white">
               Error
             </span>
           )}
-          {status === "cache" && (
+          {status === 'cache' && (
             <span className="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/80 text-white">
               Cached
             </span>
           )}
-          {status === "offline" && (
+          {status === 'offline' && (
             <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-500 text-white">
               Offline
             </span>
@@ -104,7 +98,7 @@ interface RawResponseProps {
 
 export const RawResponse: React.FC<RawResponseProps> = ({
   data,
-  title = "Raw response",
+  title = 'Raw response',
   defaultOpen = false,
 }) => {
   const [open, setOpen] = useState(defaultOpen);
@@ -112,7 +106,8 @@ export const RawResponse: React.FC<RawResponseProps> = ({
   return (
     <div className="mt-4">
       <Button variant="link" onClick={() => setOpen(!open)}>
-        {open ? "Hide " : "Show "}
+        {open && 'Hide '}
+        {!open && 'Show '}
         {title}
       </Button>
       {open && (

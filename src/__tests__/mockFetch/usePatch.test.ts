@@ -5,7 +5,13 @@ import { afterAll, beforeAll, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { act } from 'react';
 import { createFetchClient, createFetchHooks } from '../../factory';
-import { setMockFetch, jsonResponse, emptyResponse, installMockFetch, restoreFetch } from '../mockFetch.setup';
+import {
+  setMockFetch,
+  jsonResponse,
+  emptyResponse,
+  installMockFetch,
+  restoreFetch,
+} from '../mockFetch.setup';
 
 beforeAll(installMockFetch);
 afterAll(restoreFetch);
@@ -18,8 +24,15 @@ describe('usePatch', () => {
   beforeEach(() => {
     setMockFetch(async (_, init) => {
       const body = init?.body;
-      const parsed = typeof body === 'string' ? JSON.parse(body) : body;
-      return jsonResponse(parsed != null && typeof parsed === 'object' ? { id: 1, ...parsed } : { id: 1 });
+      let parsed = body;
+      if (typeof body === 'string') {
+        parsed = JSON.parse(body);
+      }
+      let responseData = { id: 1 };
+      if (parsed != null && typeof parsed === 'object') {
+        responseData = { id: 1, ...parsed };
+      }
+      return jsonResponse(responseData);
     });
   });
 
@@ -30,18 +43,14 @@ describe('usePatch', () => {
       await result.current.mutate({ title: 'Updated Title' });
     });
 
-    expect(result.current.data).toEqual(
-      expect.objectContaining({ id: 1, title: 'Updated Title' })
-    );
+    expect(result.current.data).toEqual(expect.objectContaining({ id: 1, title: 'Updated Title' }));
     expect(result.current.error).toBeNull();
   });
 
   it('should call onSuccess and onMutate', async () => {
     const onSuccess = vi.fn();
     const onMutate = vi.fn();
-    const { result } = renderHook(() =>
-      usePatch('/posts/1', { onSuccess, onMutate })
-    );
+    const { result } = renderHook(() => usePatch('/posts/1', { onSuccess, onMutate }));
 
     const variables = { title: 'Patched' };
     await act(async () => {

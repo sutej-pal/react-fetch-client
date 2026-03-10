@@ -31,7 +31,8 @@ const DEFAULT_OPTIONS: Required<Omit<BatchOptions, 'batchExecutor'>> = {
 export class RequestBatcher {
   private queue: BatchRequest[] = [];
   private timer: ReturnType<typeof setTimeout> | null = null;
-  private options: Required<Omit<BatchOptions, 'batchExecutor'>> & Pick<BatchOptions, 'batchExecutor'>;
+  private options: Required<Omit<BatchOptions, 'batchExecutor'>> &
+    Pick<BatchOptions, 'batchExecutor'>;
   private client: FetchClientInstance;
 
   constructor(client: FetchClientInstance, options: BatchOptions = {}) {
@@ -82,7 +83,7 @@ export class RequestBatcher {
 
     if (this.options.batchExecutor) {
       try {
-        const configs = batch.map(req => req.config);
+        const configs = batch.map((req) => req.config);
         const responses = await this.options.batchExecutor(configs, this.client);
 
         responses.forEach((response, index) => {
@@ -91,7 +92,7 @@ export class RequestBatcher {
           }
         });
       } catch (error) {
-        batch.forEach(req => req.reject(error));
+        batch.forEach((req) => req.reject(error));
       }
     } else {
       const promises = batch.map(async (request) => {
@@ -118,7 +119,7 @@ export class RequestBatcher {
     }
 
     const error = new Error('Batch cleared');
-    this.queue.forEach(req => req.reject(error));
+    this.queue.forEach((req) => req.reject(error));
     this.queue = [];
   }
 }
@@ -127,7 +128,10 @@ export class RequestBatcher {
  * Create a batched version of fetch requests
  * Groups multiple simultaneous requests and executes them together
  */
-export function createBatchedFetch(client: FetchClientInstance, options?: BatchOptions): {
+export function createBatchedFetch(
+  client: FetchClientInstance,
+  options?: BatchOptions
+): {
   request: <T = unknown>(config: FetchRequestConfig) => Promise<T>;
   get: <T = unknown>(url: string, config?: FetchRequestConfig) => Promise<T>;
   post: <T = unknown>(url: string, data?: unknown, config?: FetchRequestConfig) => Promise<T>;
@@ -232,27 +236,28 @@ export class GraphQLBatcher {
       const response = await this.client.request({
         url: this.options.endpoint,
         method: 'POST',
-        data: batch.map(item => item.query),
+        data: batch.map((item) => item.query),
       });
 
-      const results = Array.isArray(response.data)
-        ? response.data
-        : [response.data];
+      let results = [response.data];
+      if (Array.isArray(response.data)) {
+        results = response.data;
+      }
 
       batch.forEach((item, index) => {
         const result = results[index];
         if (result && typeof result === 'object' && 'errors' in result) {
           item.reject((result as { errors: unknown }).errors);
         } else {
-          item.resolve(
-            result && typeof result === 'object' && 'data' in result
-              ? (result as { data: unknown }).data
-              : result
-          );
+          let resolvedValue = result;
+          if (result && typeof result === 'object' && 'data' in result) {
+            resolvedValue = (result as { data: unknown }).data;
+          }
+          item.resolve(resolvedValue);
         }
       });
     } catch (error) {
-      batch.forEach(item => item.reject(error));
+      batch.forEach((item) => item.reject(error));
     }
   }
 }

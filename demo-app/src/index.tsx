@@ -10,12 +10,15 @@ if (!rootEl) throw new Error('Root element not found');
 const initialTheme = (() => {
   try {
     const t = localStorage.getItem('demo-app-theme');
-    return t === 'light' || t === 'dark' ? t : 'dark';
+    if (t === 'light' || t === 'dark') {
+      return t;
+    }
+    return 'dark';
   } catch {
     return 'dark';
   }
 })();
-document.documentElement.setAttribute('data-theme', initialTheme);
+document.documentElement.dataset.theme = initialTheme;
 
 createRoot(rootEl).render(
   <StrictMode>

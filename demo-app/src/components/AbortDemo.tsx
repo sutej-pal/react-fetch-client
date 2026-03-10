@@ -11,22 +11,17 @@ interface Post {
 }
 
 const AbortDemo: React.FC = () => {
-  const {
-    data,
-    loading,
-    error,
-    refetch,
-    abort,
-    responseTimeInMillis,
-  } = useSlowGet<Post>('/posts/1');
+  const { data, loading, error, refetch, abort, responseTimeInMillis } =
+    useSlowGet<Post>('/posts/1');
 
-  const status: 'loading' | 'success' | 'error' | null = loading
-    ? 'loading'
-    : error
-      ? 'error'
-      : data
-        ? 'success'
-        : null;
+  let status: 'loading' | 'success' | 'error' | null = null;
+  if (loading) {
+    status = 'loading';
+  } else if (error) {
+    status = 'error';
+  } else if (data) {
+    status = 'success';
+  }
 
   return (
     <FeatureCard
@@ -38,13 +33,9 @@ const AbortDemo: React.FC = () => {
     >
       <div className="rounded-xl bg-card border border-edge p-6 flex flex-col">
         <div className="flex flex-wrap gap-3 mb-6">
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => refetch()}
-            disabled={loading}
-          >
-            {loading ? 'Fetching…' : 'Refetch'}
+          <Button variant="primary" size="sm" onClick={() => refetch()} disabled={loading}>
+            {loading && 'Fetching…'}
+            {!loading && 'Refetch'}
           </Button>
           <Button
             variant="outlineWarning"
@@ -66,7 +57,9 @@ const AbortDemo: React.FC = () => {
         </div>
 
         <p className="text-muted text-xs mb-4">
-          Each request is artificially delayed by 3s so you can try the buttons. Click <strong>Refetch</strong>, then within 3s click <strong>Cancel</strong> (keeps previous post) or <strong>Abort</strong> (clears result).
+          Each request is artificially delayed by 3s so you can try the buttons. Click{' '}
+          <strong>Refetch</strong>, then within 3s click <strong>Cancel</strong> (keeps previous
+          post) or <strong>Abort</strong> (clears result).
         </p>
 
         {loading && (

@@ -58,72 +58,68 @@ const BasicDemo: React.FC = () => {
             useGet
           </span>
         </div>
-          <div className="flex gap-2 mb-6">
-            <input
-              type="text"
-              value={pokemonName}
-              onChange={(e) => setPokemonName(e.target.value.toLowerCase().replace(/\s/g, ''))}
-              placeholder="Pokémon name"
-              className="flex-1 px-3 py-2 rounded-lg border border-edge bg-bg text-fg placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary text-sm"
-              onKeyDown={(e) => e.key === 'Enter' && refetchPoke()}
-            />
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => refetchPoke()}
-              disabled={pokeLoading}
-            >
-              Search
-            </Button>
+        <div className="flex gap-2 mb-6">
+          <input
+            type="text"
+            value={pokemonName}
+            onChange={(e) => setPokemonName(e.target.value.toLowerCase().replace(/\s/g, ''))}
+            placeholder="Pokémon name"
+            className="flex-1 px-3 py-2 rounded-lg border border-edge bg-bg text-fg placeholder-muted focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+            onKeyDown={(e) => e.key === 'Enter' && refetchPoke()}
+          />
+          <Button variant="primary" size="sm" onClick={() => refetchPoke()} disabled={pokeLoading}>
+            Search
+          </Button>
+        </div>
+
+        {pokeError && (
+          <div className="mb-4 py-2 px-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
+            {pokeError.message}
           </div>
+        )}
 
-          {pokeError && (
-            <div className="mb-4 py-2 px-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
-              {pokeError.message}
-            </div>
-          )}
-
-          {pokemon ? (
-            <div className="space-y-4">
-              <div className="flex items-center gap-4 p-4 rounded-xl bg-panel border border-edge">
-                <img
-                  src={
-                    pokemon.sprites.other?.['official-artwork']?.front_default ??
-                    pokemon.sprites.front_default
-                  }
-                  alt={pokemon.name}
-                  className="w-24 h-24 object-contain"
-                />
-                <div>
-                  <div className="text-xl font-bold capitalize">{pokemon.name}</div>
-                  <div className="text-xs text-muted font-mono">
-                    #{pokemon.id.toString().padStart(3, '0')}
-                  </div>
-                  <div className="flex gap-1 mt-2 flex-wrap">
-                    {pokemon.abilities.slice(0, 3).map((a) => (
-                      <span
-                        key={a.ability.name}
-                        className="px-1.5 py-0.5 rounded bg-primary/20 text-primary text-[0.65rem] font-semibold uppercase"
-                      >
-                        {a.ability.name}
-                      </span>
-                    ))}
-                  </div>
+        {!!pokemon && (
+          <div className="space-y-4">
+            <div className="flex items-center gap-4 p-4 rounded-xl bg-panel border border-edge">
+              <img
+                src={
+                  pokemon.sprites.other?.['official-artwork']?.front_default ??
+                  pokemon.sprites.front_default
+                }
+                alt={pokemon.name}
+                className="w-24 h-24 object-contain"
+              />
+              <div>
+                <div className="text-xl font-bold capitalize">{pokemon.name}</div>
+                <div className="text-xs text-muted font-mono">
+                  #{pokemon.id.toString().padStart(3, '0')}
+                </div>
+                <div className="flex gap-1 mt-2 flex-wrap">
+                  {pokemon.abilities.slice(0, 3).map((a) => (
+                    <span
+                      key={a.ability.name}
+                      className="px-1.5 py-0.5 rounded bg-primary/20 text-primary text-[0.65rem] font-semibold uppercase"
+                    >
+                      {a.ability.name}
+                    </span>
+                  ))}
                 </div>
               </div>
-              <div className="space-y-0">
-                <DataItem label="Base experience" value={`${pokemon.base_experience} XP`} icon="✨" />
-                <DataItem label="Height" value={`${pokemon.height / 10} m`} icon="📏" />
-                <DataItem label="Weight" value={`${pokemon.weight / 10} kg`} icon="⚖️" />
-              </div>
-              <RawResponse data={pokemon} title="raw response" />
             </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-10 text-muted/60">
-              <span className="text-4xl mb-2">🔍</span>
-              <p className="text-sm">Search for a Pokémon</p>
+            <div className="space-y-0">
+              <DataItem label="Base experience" value={`${pokemon.base_experience} XP`} icon="✨" />
+              <DataItem label="Height" value={`${pokemon.height / 10} m`} icon="📏" />
+              <DataItem label="Weight" value={`${pokemon.weight / 10} kg`} icon="⚖️" />
             </div>
-          )}
+            <RawResponse data={pokemon} title="raw response" />
+          </div>
+        )}
+        {!pokemon && (
+          <div className="flex flex-col items-center justify-center py-10 text-muted/60">
+            <span className="text-4xl mb-2">🔍</span>
+            <p className="text-sm">Search for a Pokémon</p>
+          </div>
+        )}
       </div>
     </FeatureCard>
   );

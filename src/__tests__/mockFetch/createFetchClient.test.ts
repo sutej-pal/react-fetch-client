@@ -4,7 +4,14 @@
  */
 import { afterAll, beforeAll, vi } from 'vitest';
 import { createFetchClient } from '../../factory';
-import { setMockFetch, jsonResponse, emptyResponse, emptyJsonResponse, installMockFetch, restoreFetch } from '../mockFetch.setup';
+import {
+  setMockFetch,
+  jsonResponse,
+  emptyResponse,
+  emptyJsonResponse,
+  installMockFetch,
+  restoreFetch,
+} from '../mockFetch.setup';
 
 beforeAll(installMockFetch);
 afterAll(restoreFetch);
@@ -55,7 +62,11 @@ describe('createFetchClient', () => {
     it('should build correct URL with baseURL and path', async () => {
       let capturedUrl = '';
       setMockFetch(async (input) => {
-        capturedUrl = typeof input === 'string' ? input : (input as Request).url;
+        if (typeof input === 'string') {
+          capturedUrl = input;
+        } else {
+          capturedUrl = (input as Request).url;
+        }
         return jsonResponse({ data: true });
       });
 
@@ -68,7 +79,11 @@ describe('createFetchClient', () => {
     it('should append query params to URL', async () => {
       let capturedUrl = '';
       setMockFetch(async (input) => {
-        capturedUrl = typeof input === 'string' ? input : (input as Request).url;
+        if (typeof input === 'string') {
+          capturedUrl = input;
+        } else {
+          capturedUrl = (input as Request).url;
+        }
         return jsonResponse({});
       });
 
@@ -92,6 +107,27 @@ describe('createFetchClient', () => {
       expect(response.config).toBeDefined();
     });
 
+    it('should return Blob when responseType is blob', async () => {
+      setMockFetch(async () => jsonResponse('binary-content'));
+
+      const client = createFetchClient({ baseURL });
+      const response = await client.get<Blob>('/file.pdf', { responseType: 'blob' });
+
+      expect(response.data).toBeInstanceOf(Blob);
+      expect(response.status).toBe(200);
+    });
+
+    it('should return ArrayBuffer when responseType is arraybuffer', async () => {
+      setMockFetch(async () => jsonResponse('bin'));
+
+      const client = createFetchClient({ baseURL });
+      const response = await client.get<ArrayBuffer>('/file', { responseType: 'arraybuffer' });
+
+      expect(response.data).toBeInstanceOf(ArrayBuffer);
+      expect(response.status).toBe(200);
+      expect((response.data as ArrayBuffer).byteLength).toBeGreaterThan(0);
+    });
+
     it('should make POST request with body', async () => {
       const body = { title: 'New Post', body: 'Content' };
       setMockFetch(async (_input, init) => {
@@ -110,15 +146,23 @@ describe('createFetchClient', () => {
       const client = createFetchClient({ baseURL });
       const response = await client.post('/posts', body);
 
-      expect(response.data).toEqual(expect.objectContaining({ title: 'New Post', body: 'Content' }));
+      expect(response.data).toEqual(
+        expect.objectContaining({ title: 'New Post', body: 'Content' })
+      );
       expect(response.status).toBe(201);
     });
 
     it('should make PATCH request with body', async () => {
       setMockFetch(async (_, init) => {
-        const rawBody = init?.body;
-        const parsed = typeof rawBody === 'string' ? JSON.parse(rawBody) : rawBody;
-        return jsonResponse({ id: 1, ...parsed });
+        let parsed = rawBody;
+        if (typeof rawBody === 'string') {
+          parsed = JSON.parse(rawBody);
+        }
+        const responseBody = { id: 1 };
+        if (parsed && typeof parsed === 'object') {
+          Object.assign(responseBody, parsed);
+        }
+        return jsonResponse(responseBody);
       });
 
       const client = createFetchClient({ baseURL });
@@ -129,9 +173,15 @@ describe('createFetchClient', () => {
 
     it('should make PUT request with body', async () => {
       setMockFetch(async (_, init) => {
-        const rawBody = init?.body;
-        const parsed = typeof rawBody === 'string' ? JSON.parse(rawBody) : rawBody;
-        return jsonResponse({ id: 1, ...parsed });
+        let parsed = rawBody;
+        if (typeof rawBody === 'string') {
+          parsed = JSON.parse(rawBody);
+        }
+        const responseBody = { id: 1 };
+        if (parsed && typeof parsed === 'object') {
+          Object.assign(responseBody, parsed);
+        }
+        return jsonResponse(responseBody);
       });
 
       const client = createFetchClient({ baseURL });
@@ -152,7 +202,10 @@ describe('createFetchClient', () => {
 
   describe('interceptors', () => {
     it('should call onRequest interceptor before sending', async () => {
-      const onRequest = vi.fn((config) => ({ ...config, headers: { ...config.headers, 'X-Test': 'yes' } }));
+      const onRequest = vi.fn((config) => ({
+        ...config,
+        headers: { ...config.headers, 'X-Test': 'yes' },
+      }));
       setMockFetch(async (_input, init) => {
         expect((init?.headers as Record<string, string>)?.['X-Test']).toBe('yes');
         return jsonResponse({});
@@ -292,7 +345,11 @@ describe('createFetchClient', () => {
     it('should handle baseURL with trailing slash', async () => {
       let capturedUrl = '';
       setMockFetch(async (input) => {
-        capturedUrl = typeof input === 'string' ? input : (input as Request).url;
+        if (typeof input === 'string') {
+          capturedUrl = input;
+        } else {
+          capturedUrl = (input as Request).url;
+        }
         return jsonResponse({});
       });
 
@@ -305,7 +362,11 @@ describe('createFetchClient', () => {
     it('should handle path without leading slash', async () => {
       let capturedUrl = '';
       setMockFetch(async (input) => {
-        capturedUrl = typeof input === 'string' ? input : (input as Request).url;
+        if (typeof input === 'string') {
+          capturedUrl = input;
+        } else {
+          capturedUrl = (input as Request).url;
+        }
         return jsonResponse({});
       });
 
@@ -318,7 +379,11 @@ describe('createFetchClient', () => {
     it('should skip undefined and null params', async () => {
       let capturedUrl = '';
       setMockFetch(async (input) => {
-        capturedUrl = typeof input === 'string' ? input : (input as Request).url;
+        if (typeof input === 'string') {
+          capturedUrl = input;
+        } else {
+          capturedUrl = (input as Request).url;
+        }
         return jsonResponse({});
       });
 

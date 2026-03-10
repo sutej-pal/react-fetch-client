@@ -1,8 +1,14 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
-import type { FetchRequestConfig, FetchResponse, FetchError as FetchErrorType } from './types';
+import type {
+  FetchRequestConfig,
+  FetchResponse,
+  FetchError as FetchErrorType,
+  ResponseType,
+} from './types';
 import { FetchError } from './types';
 import { generateCacheKey } from './utils/cache';
 import { isRetryableError, calculateRetryDelay, sleep } from './utils/retry';
+import { resolveCachePolicy, resolveCacheTTL } from './utils/cachePolicy';
 import type { CacheAdapter } from './cache/types';
 import { createMemoryCache } from './cache/memoryCache';
 
@@ -37,7 +43,31 @@ export interface FetchClientConfig {
   onError?: (error: FetchErrorType) => void;
   /** Pluggable cache adapter. Falls back to an in-memory cache when omitted. */
   cache?: CacheAdapter;
+  /**
+   * Default caching policy for GET hooks.
+   * - Default: 'no-cache'
+   */
+  defaultCachePolicy?: CachePolicy;
+  /**
+   * Default cache TTL (ms) used when a caching policy writes to cache and no per-hook TTL is provided.
+   * - Default: 5 minutes
+   */
+  defaultCacheTTL?: number;
+  /**
+   * Per-API caching policies, matched by URL (exact or wildcard pattern with '*').
+   * Examples:
+   * - { '/posts/*': 'cache-first', '/me': 'network-first' }
+   */
+  cachePolicies?: Record<string, CachePolicy>;
+  /**
+   * Per-API cache TTL (ms), matched by URL (exact or wildcard pattern with '*').
+   * Examples:
+   * - { '/posts/*': 60_000, '/me': 5_000 }
+   */
+  cacheTTLs?: Record<string, number>;
 }
+
+export type CachePolicy = 'no-cache' | 'cache-first' | 'network-first' | 'network-only';
 
 /**
  * Options for useGet hook
@@ -55,18 +85,34 @@ export interface UseGetOptions<T = unknown> {
   retry?: number;
   /** Retry delay in milliseconds (default: 1000) */
   retryDelay?: number;
-  /** Enable caching for this request */
+  /**
+   * Enable caching for this request (back-compat).
+   * When true, behaves like cachePolicy: 'cache-first'.
+   */
   cache?: boolean;
-  /** Cache TTL in milliseconds (default: 5 minutes) */
+  /** Cache TTL in milliseconds (resolved from hook → per-API → client default → 5 minutes) */
   cacheTTL?: number;
   /** Custom cache key */
   cacheKey?: string;
   /** Per-hook cache adapter override (takes priority over client-level adapter) */
   cacheAdapter?: CacheAdapter;
+  /**
+   * Caching policy for this API call.
+   * - 'no-cache' (default): no read, no write
+   * - 'cache-first': read cache first, then network, write cache
+   * - 'network-first': try network, fall back to cache on error, write cache on success
+   * - 'network-only': always network, write cache
+   */
+  cachePolicy?: CachePolicy;
   /** Dependencies to trigger refetch */
   deps?: unknown[];
   /** Query parameters */
   params?: Record<string, unknown>;
+  /**
+   * Response body type. Use 'blob' or 'arraybuffer' for binary (PDF, images, media).
+   * Default: 'json' (or inferred from Content-Type).
+   */
+  responseType?: ResponseType;
 }
 
 /**
@@ -85,6 +131,10 @@ export interface UseMutationHookOptions<T = unknown, V = unknown> {
   retry?: number;
   /** Retry delay in milliseconds */
   retryDelay?: number;
+  /**
+   * Response body type. Use 'blob' or 'arraybuffer' for binary (PDF, images, media).
+   */
+  responseType?: ResponseType;
 }
 
 /**
@@ -149,14 +199,34 @@ export interface FetchClient {
   instance: FetchClientInstance;
   /** The cache adapter used by hooks */
   cacheAdapter: CacheAdapter;
+  /** Default caching policy used by hooks */
+  defaultCachePolicy: CachePolicy;
+  /** Default cache TTL used by hooks when caching is enabled */
+  defaultCacheTTL: number;
+  /** Per-URL caching policies */
+  cachePolicies?: Record<string, CachePolicy>;
+  /** Per-URL cache TTLs (ms) */
+  cacheTTLs?: Record<string, number>;
   /** Get request */
   get: <T = unknown>(url: string, config?: FetchRequestConfig) => Promise<FetchResponse<T>>;
   /** Post request */
-  post: <T = unknown>(url: string, data?: unknown, config?: FetchRequestConfig) => Promise<FetchResponse<T>>;
+  post: <T = unknown>(
+    url: string,
+    data?: unknown,
+    config?: FetchRequestConfig
+  ) => Promise<FetchResponse<T>>;
   /** Patch request */
-  patch: <T = unknown>(url: string, data?: unknown, config?: FetchRequestConfig) => Promise<FetchResponse<T>>;
+  patch: <T = unknown>(
+    url: string,
+    data?: unknown,
+    config?: FetchRequestConfig
+  ) => Promise<FetchResponse<T>>;
   /** Put request */
-  put: <T = unknown>(url: string, data?: unknown, config?: FetchRequestConfig) => Promise<FetchResponse<T>>;
+  put: <T = unknown>(
+    url: string,
+    data?: unknown,
+    config?: FetchRequestConfig
+  ) => Promise<FetchResponse<T>>;
   /** Delete request */
   delete: <T = unknown>(url: string, config?: FetchRequestConfig) => Promise<FetchResponse<T>>;
 }
@@ -168,13 +238,25 @@ export interface FetchHooks {
   /** Hook for GET requests */
   useGet: <T = unknown>(url: string, options?: UseGetOptions<T>) => UseGetReturn<T>;
   /** Hook for POST requests */
-  usePost: <T = unknown, V = unknown>(url: string, options?: UseMutationHookOptions<T, V>) => UseMutationHookReturn<T, V>;
+  usePost: <T = unknown, V = unknown>(
+    url: string,
+    options?: UseMutationHookOptions<T, V>
+  ) => UseMutationHookReturn<T, V>;
   /** Hook for PATCH requests */
-  usePatch: <T = unknown, V = unknown>(url: string, options?: UseMutationHookOptions<T, V>) => UseMutationHookReturn<T, V>;
+  usePatch: <T = unknown, V = unknown>(
+    url: string,
+    options?: UseMutationHookOptions<T, V>
+  ) => UseMutationHookReturn<T, V>;
   /** Hook for PUT requests */
-  usePut: <T = unknown, V = unknown>(url: string, options?: UseMutationHookOptions<T, V>) => UseMutationHookReturn<T, V>;
+  usePut: <T = unknown, V = unknown>(
+    url: string,
+    options?: UseMutationHookOptions<T, V>
+  ) => UseMutationHookReturn<T, V>;
   /** Hook for DELETE requests */
-  useDelete: <T = unknown, V = unknown>(url: string, options?: UseMutationHookOptions<T, V>) => UseMutationHookReturn<T, V>;
+  useDelete: <T = unknown, V = unknown>(
+    url: string,
+    options?: UseMutationHookOptions<T, V>
+  ) => UseMutationHookReturn<T, V>;
 }
 
 function stringifyParamValue(v: unknown): string {
@@ -185,7 +267,10 @@ function stringifyParamValue(v: unknown): string {
 
 function buildUrl(baseURL: string, url: string, params?: Record<string, unknown>): string {
   const base = baseURL.replace(/\/$/, '');
-  const path = url.startsWith('/') ? url : `/${url}`;
+  let path = `/${url}`;
+  if (url.startsWith('/')) {
+    path = url;
+  }
   let full = `${base}${path}`;
   if (params && Object.keys(params).length > 0) {
     const search = new URLSearchParams();
@@ -195,7 +280,13 @@ function buildUrl(baseURL: string, url: string, params?: Record<string, unknown>
       }
     }
     const qs = search.toString();
-    if (qs) full += (full.includes('?') ? '&' : '?') + qs;
+    if (qs) {
+      let separator = '?';
+      if (full.includes('?')) {
+        separator = '&';
+      }
+      full += separator + qs;
+    }
   }
   return full;
 }
@@ -210,7 +301,9 @@ function headersToRecord(headers: Headers): Record<string, string> {
 
 function isAbortError(err: unknown): boolean {
   if (err instanceof Error && err.name === 'AbortError') return true;
-  return typeof err === 'object' && err !== null && (err as { name?: string }).name === 'AbortError';
+  return (
+    typeof err === 'object' && err !== null && (err as { name?: string }).name === 'AbortError'
+  );
 }
 
 /**
@@ -221,24 +314,61 @@ export function isCanceledError(err: unknown): boolean {
   return err instanceof FetchError && err.code === 'ERR_CANCELED';
 }
 
-async function parseResponseBody<T>(raw: Response): Promise<T> {
-  const contentType = raw.headers.get('Content-Type') ?? '';
-  if (contentType.includes('application/json')) {
-    const text = await raw.text();
-    return (text ? JSON.parse(text) : null) as T;
+async function parseResponseBody<T>(raw: Response, responseType?: ResponseType): Promise<T> {
+  let type = responseType;
+  if (!type) {
+    type = 'text';
+    const contentType = raw.headers.get('Content-Type');
+    if (contentType && contentType.includes('application/json')) {
+      type = 'json';
+    }
   }
-  return (await raw.text()) as unknown as T;
+  switch (type) {
+    case 'arraybuffer':
+      return (await raw.arrayBuffer()) as unknown as T;
+    case 'blob':
+      return (await raw.blob()) as unknown as T;
+    case 'json': {
+      const text = await raw.text();
+      if (text) {
+        return JSON.parse(text) as T;
+      }
+      return null as unknown as T;
+    }
+    case 'text':
+    default:
+      return (await raw.text()) as unknown as T;
+  }
 }
 
-function prepareRequestInit(cfg: FetchRequestConfig, method: string, signal: AbortSignal): RequestInit {
+function isBinaryBody(data: unknown): data is Blob | ArrayBuffer | FormData {
+  return (
+    data instanceof Blob ||
+    data instanceof ArrayBuffer ||
+    (typeof ArrayBuffer !== 'undefined' && ArrayBuffer.isView(data)) ||
+    data instanceof FormData
+  );
+}
+
+function prepareRequestInit(
+  cfg: FetchRequestConfig,
+  method: string,
+  signal: AbortSignal
+): RequestInit {
   const init: RequestInit = {
     method,
     headers: cfg.headers as HeadersInit,
     signal,
   };
   if (cfg.data !== undefined && method !== 'GET') {
-    init.body = typeof cfg.data === 'string' ? cfg.data : JSON.stringify(cfg.data);
-    if (typeof cfg.data === 'object' && cfg.data !== null && !(cfg.data instanceof FormData)) {
+    const data = cfg.data;
+    if (isBinaryBody(data)) {
+      init.body = data as BodyInit;
+      // Do not set Content-Type; browser sets it for Blob/FormData (e.g. multipart/form-data)
+    } else if (typeof data === 'string') {
+      init.body = data;
+    } else {
+      init.body = JSON.stringify(data);
       (init.headers as Record<string, string>)['Content-Type'] =
         (cfg.headers as Record<string, string>)?.['Content-Type'] ?? 'application/json';
     }
@@ -267,7 +397,16 @@ function isCancelOrAbort(err: unknown): boolean {
 }
 
 async function executeRetryLoop<T>(opts: RetryLoopOptions<T>): Promise<RetryLoopResult<T>> {
-  const { maxAttempts, instance, config, abortControllerRef, retryDelay, onRequestSuccess, mountedRef, setLoading } = opts;
+  const {
+    maxAttempts,
+    instance,
+    config,
+    abortControllerRef,
+    retryDelay,
+    onRequestSuccess,
+    mountedRef,
+    setLoading,
+  } = opts;
   let lastError: FetchErrorType | null = null;
   let attempts = 0;
   const shouldRetry = (err: FetchErrorType) => attempts < maxAttempts && isRetryableError(err);
@@ -306,6 +445,10 @@ export function createFetchClient(config: FetchClientConfig): FetchClient {
     onResponse,
     onError,
     cache: cacheAdapterConfig,
+    defaultCachePolicy = 'no-cache',
+    defaultCacheTTL = 5 * 60 * 1000,
+    cachePolicies,
+    cacheTTLs,
   } = config;
 
   const defaultCacheAdapter: CacheAdapter = cacheAdapterConfig ?? createMemoryCache();
@@ -326,12 +469,11 @@ export function createFetchClient(config: FetchClientConfig): FetchClient {
       onError?.(err);
       throw err;
     }
-    const fetchErr = new FetchError(
-      err instanceof Error ? err.message : 'Network request failed',
-      cfg,
-      undefined,
-      'ERR_NETWORK'
-    );
+    let message = 'Network request failed';
+    if (err instanceof Error) {
+      message = err.message;
+    }
+    const fetchErr = new FetchError(message, cfg, undefined, 'ERR_NETWORK');
     onError?.(fetchErr);
     throw fetchErr;
   }
@@ -348,9 +490,12 @@ export function createFetchClient(config: FetchClientConfig): FetchClient {
       cfg = await Promise.resolve(onRequest(cfg));
     }
 
-    const url = config.url
-      ? buildUrl(cfg.baseURL ?? baseURL, config.url, cfg.params)
-      : buildUrl(cfg.baseURL ?? baseURL, '', cfg.params);
+    let url: string;
+    if (config.url) {
+      url = buildUrl(cfg.baseURL ?? baseURL, config.url, cfg.params);
+    } else {
+      url = buildUrl(cfg.baseURL ?? baseURL, '', cfg.params);
+    }
     const method = (cfg.method ?? 'GET').toUpperCase();
     const timeoutMs = cfg.timeout ?? defaultTimeout;
 
@@ -364,7 +509,7 @@ export function createFetchClient(config: FetchClientConfig): FetchClient {
       const raw = await fetch(url, init);
       clearTimeout(timeoutId);
 
-      const data = await parseResponseBody<T>(raw);
+      const data = await parseResponseBody<T>(raw, cfg.responseType);
 
       let response: FetchResponse<T> = {
         data,
@@ -404,6 +549,10 @@ export function createFetchClient(config: FetchClientConfig): FetchClient {
   return {
     instance,
     cacheAdapter: defaultCacheAdapter,
+    defaultCachePolicy,
+    defaultCacheTTL,
+    cachePolicies,
+    cacheTTLs,
     get: <T = unknown>(url: string, c?: FetchRequestConfig) =>
       instance.request<T>({ ...c, url, method: 'GET', params: c?.params }),
     post: <T = unknown>(url: string, data?: unknown, c?: FetchRequestConfig) =>
@@ -421,12 +570,16 @@ export function createFetchClient(config: FetchClientConfig): FetchClient {
  * Creates React hooks bound to a specific fetch client.
  */
 export function createFetchHooks(client: FetchClient): FetchHooks {
-  const { instance, cacheAdapter: clientCacheAdapter } = client;
+  const {
+    instance,
+    cacheAdapter: clientCacheAdapter,
+    defaultCachePolicy,
+    defaultCacheTTL,
+    cachePolicies,
+    cacheTTLs,
+  } = client;
 
-  function useGet<T = unknown>(
-    url: string,
-    options: UseGetOptions<T> = {}
-  ): UseGetReturn<T> {
+  function useGet<T = unknown>(url: string, options: UseGetOptions<T> = {}): UseGetReturn<T> {
     const {
       immediate = true,
       transform,
@@ -435,11 +588,13 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
       retry = 0,
       retryDelay = 1000,
       cache = false,
-      cacheTTL = 5 * 60 * 1000,
+      cacheTTL,
       cacheKey,
       cacheAdapter: hookCacheAdapter,
+      cachePolicy,
       deps = [],
       params,
+      responseType,
     } = options;
 
     const resolvedAdapter = hookCacheAdapter ?? clientCacheAdapter;
@@ -470,20 +625,54 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
       };
     }, []);
 
-    async function checkCacheAndReturn(config: FetchRequestConfig): Promise<T | null | undefined> {
-      if (!cache) return undefined;
+    function getEffectiveCachePolicy(requestUrl: string): CachePolicy {
+      if (cachePolicy) return cachePolicy;
+      if (cache) return 'cache-first';
+      const fromClient = resolveCachePolicy(requestUrl, cachePolicies);
+      return fromClient ?? defaultCachePolicy;
+    }
+
+    function getEffectiveCacheTTL(requestUrl: string): number {
+      if (typeof cacheTTL === 'number') return cacheTTL;
+      const fromClient = resolveCacheTTL(requestUrl, cacheTTLs);
+      return fromClient ?? defaultCacheTTL;
+    }
+
+    function getCacheKeyFor(config: FetchRequestConfig): string {
+      return generateCacheKey(config.url || '', config.params, cacheKey);
+    }
+
+    async function readCache(config: FetchRequestConfig): Promise<T | undefined> {
       const key = generateCacheKey(config.url || '', config.params, cacheKey);
       const cached = await Promise.resolve(adapterRef.current.get(key));
       if (cached === null) return undefined;
       const cachedData = cached as T;
+      return cachedData;
+    }
+
+    function setFromCache(cachedData: T, config: FetchRequestConfig, responseTime = 0): void {
       if (mountedRef.current) {
         setData(cachedData);
         setLoading(false);
         setError(null);
         setResponse(null);
-        setResponseTimeInMillis(0);
+        setResponseTimeInMillis(responseTime);
       }
-      onSuccess?.(cachedData, { data: cachedData, status: 200, statusText: 'OK', headers: {}, config } as FetchResponse<T>);
+      onSuccess?.(cachedData, {
+        data: cachedData,
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+      } as FetchResponse<T>);
+    }
+
+    async function checkCacheAndReturn(config: FetchRequestConfig): Promise<T | null | undefined> {
+      const policy = getEffectiveCachePolicy(config.url || '');
+      if (policy !== 'cache-first') return undefined;
+      const cachedData = await readCache(config);
+      if (cachedData === undefined) return undefined;
+      setFromCache(cachedData, config, 0);
       return cachedData;
     }
 
@@ -493,11 +682,18 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
       config: FetchRequestConfig
     ): T {
       const endTime = performance.now();
-      const responseData = transform ? transform(res.data) : res.data;
-      if (cache) {
-        const key = generateCacheKey(config.url || '', config.params, cacheKey);
+      let responseData = res.data;
+      if (transform) {
+        responseData = transform(res.data);
+      }
+      const policy = getEffectiveCachePolicy(config.url || '');
+      const ttl = getEffectiveCacheTTL(config.url || '');
+      const shouldWriteCache =
+        policy === 'cache-first' || policy === 'network-first' || policy === 'network-only';
+      if (shouldWriteCache) {
+        const key = getCacheKeyFor(config);
         // Fire-and-forget — adapter.set may be async
-        Promise.resolve(adapterRef.current.set(key, responseData, { ttl: cacheTTL })).catch(() => {});
+        Promise.resolve(adapterRef.current.set(key, responseData, { ttl })).catch(() => {});
       }
       if (mountedRef.current) {
         setData(responseData);
@@ -510,63 +706,104 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
       return responseData;
     }
 
-    const execute = useCallback(async (
-      overrideConfig?: Partial<FetchRequestConfig>
-    ): Promise<T | null> => {
-      abortControllerRef.current?.abort();
-      abortControllerRef.current = createAbortController();
-      const thisRunId = ++runIdRef.current;
+    const execute = useCallback(
+      async (overrideConfig?: Partial<FetchRequestConfig>): Promise<T | null> => {
+        abortControllerRef.current?.abort();
+        abortControllerRef.current = createAbortController();
+        const thisRunId = ++runIdRef.current;
 
-      const finalConfig: FetchRequestConfig = {
-        url: urlRef.current,
-        params: paramsRef.current,
-        ...overrideConfig,
-        signal: abortControllerRef.current.signal,
-      };
+        const finalConfig: FetchRequestConfig = {
+          url: urlRef.current,
+          params: paramsRef.current,
+          ...overrideConfig,
+          signal: abortControllerRef.current.signal,
+          ...(responseType != null && { responseType }),
+        };
 
-      if (mountedRef.current) {
-        setLoading(true);
-        setError(null);
-      }
+        const policy = getEffectiveCachePolicy(finalConfig.url || '');
 
-      const cachedResult = await checkCacheAndReturn(finalConfig);
-      if (cachedResult !== undefined) return cachedResult;
+        if (mountedRef.current) {
+          setLoading(true);
+          setError(null);
+        }
 
-      const maxAttempts = retry + 1;
-      const startTime = performance.now();
+        const cachedResult = await checkCacheAndReturn(finalConfig);
+        if (cachedResult !== undefined) return cachedResult;
 
-      const onSuccessOnlyIfLatest = (res: FetchResponse<T>): T => {
-        if (thisRunId !== runIdRef.current) return res.data as T;
-        return handleExecuteSuccess(res, startTime, finalConfig);
-      };
+        const maxAttempts = retry + 1;
+        const startTime = performance.now();
 
-      const { result, lastError } = await executeRetryLoop<T>({
-        maxAttempts, instance, config: finalConfig, abortControllerRef, retryDelay,
-        onRequestSuccess: onSuccessOnlyIfLatest,
-        mountedRef, setLoading
-      });
-      if (result !== undefined) {
-        if (thisRunId === runIdRef.current) return result;
+        const onSuccessOnlyIfLatest = (res: FetchResponse<T>): T => {
+          if (thisRunId !== runIdRef.current) return res.data as T;
+          return handleExecuteSuccess(res, startTime, finalConfig);
+        };
+
+        const { result, lastError } = await executeRetryLoop<T>({
+          maxAttempts,
+          instance,
+          config: finalConfig,
+          abortControllerRef,
+          retryDelay,
+          onRequestSuccess: onSuccessOnlyIfLatest,
+          mountedRef,
+          setLoading,
+        });
+        if (result !== undefined) {
+          if (thisRunId === runIdRef.current) return result;
+          return null;
+        }
+
+        const endTime = performance.now();
+
+        if (policy === 'network-first' && lastError && thisRunId === runIdRef.current) {
+          const cachedData = await readCache(finalConfig);
+          if (cachedData !== undefined) {
+            setFromCache(cachedData, finalConfig, 0);
+            return cachedData;
+          }
+        }
+
+        if (mountedRef.current && lastError && thisRunId === runIdRef.current) {
+          setData(null);
+          setLoading(false);
+          setError(lastError);
+          setResponse((lastError.response as FetchResponse<T> | undefined) ?? null);
+          setResponseTimeInMillis(Math.round(endTime - startTime));
+          onError?.(lastError);
+        }
+
         return null;
-      }
-
-      const endTime = performance.now();
-
-      if (mountedRef.current && lastError && thisRunId === runIdRef.current) {
-        setData(null);
-        setLoading(false);
-        setError(lastError);
-        setResponse((lastError.response as FetchResponse<T> | undefined) ?? null);
-        setResponseTimeInMillis(Math.round(endTime - startTime));
-        onError?.(lastError);
-      }
-
-      return null;
-    }, [instance, transform, onSuccess, onError, retry, retryDelay, cache, cacheTTL, cacheKey]);
+      },
+      [
+        instance,
+        transform,
+        onSuccess,
+        onError,
+        retry,
+        retryDelay,
+        cache,
+        cacheTTL,
+        cacheKey,
+        cachePolicy,
+        defaultCachePolicy,
+        defaultCacheTTL,
+        cachePolicies,
+        cacheTTLs,
+        responseType,
+      ]
+    );
 
     const abort = useCallback((options?: string | { reason?: string; clear?: boolean }) => {
-      const reason = typeof options === 'string' ? options : options?.reason;
-      const clear = typeof options === 'object' && options && 'clear' in options ? options.clear : true;
+      let reason: string | undefined = undefined;
+      if (typeof options === 'string') {
+        reason = options;
+      } else if (options && typeof options === 'object') {
+        reason = options.reason;
+      }
+      let clear = true;
+      if (typeof options === 'object' && options && 'clear' in options) {
+        clear = options.clear as boolean;
+      }
 
       abortControllerRef.current?.abort(reason);
       if (!mountedRef.current) return;
@@ -615,6 +852,7 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
       onMutate,
       retry = 0,
       retryDelay = 1000,
+      responseType,
     } = options;
 
     const [data, setData] = useState<T | null>(null);
@@ -633,13 +871,12 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
       };
     }, []);
 
-    function handleMutateSuccess(
-      res: FetchResponse<T>,
-      variables: V,
-      startTime: number
-    ): T {
+    function handleMutateSuccess(res: FetchResponse<T>, variables: V, startTime: number): T {
       const endTime = performance.now();
-      const responseData = transform ? transform(res.data) : res.data;
+      let responseData = res.data;
+      if (transform) {
+        responseData = transform(res.data);
+      }
       if (mountedRef.current) {
         setData(responseData);
         setLoading(false);
@@ -649,45 +886,54 @@ export function createFetchHooks(client: FetchClient): FetchHooks {
       return responseData;
     }
 
-    const mutate = useCallback(async (variables: V): Promise<T | null> => {
-      abortControllerRef.current?.abort();
-      abortControllerRef.current = createAbortController();
+    const mutate = useCallback(
+      async (variables: V): Promise<T | null> => {
+        abortControllerRef.current?.abort();
+        abortControllerRef.current = createAbortController();
 
-      onMutate?.(variables);
+        onMutate?.(variables);
 
-      if (mountedRef.current) {
-        setLoading(true);
-        setError(null);
-      }
+        if (mountedRef.current) {
+          setLoading(true);
+          setError(null);
+        }
 
-      const maxAttempts = retry + 1;
-      const startTime = performance.now();
+        const maxAttempts = retry + 1;
+        const startTime = performance.now();
 
-      const requestConfig: FetchRequestConfig = {
-        url,
-        method,
-        data: variables,
-        signal: abortControllerRef.current.signal,
-      };
+        const requestConfig: FetchRequestConfig = {
+          url,
+          method,
+          data: variables,
+          signal: abortControllerRef.current.signal,
+          ...(responseType != null && { responseType }),
+        };
 
-      const { result, lastError } = await executeRetryLoop<T>({
-        maxAttempts, instance, config: requestConfig, abortControllerRef, retryDelay,
-        onRequestSuccess: (res) => handleMutateSuccess(res, variables, startTime),
-        mountedRef, setLoading
-      });
-      if (result !== undefined) return result;
+        const { result, lastError } = await executeRetryLoop<T>({
+          maxAttempts,
+          instance,
+          config: requestConfig,
+          abortControllerRef,
+          retryDelay,
+          onRequestSuccess: (res) => handleMutateSuccess(res, variables, startTime),
+          mountedRef,
+          setLoading,
+        });
+        if (result !== undefined) return result;
 
-      const endTime = performance.now();
+        const endTime = performance.now();
 
-      if (mountedRef.current && lastError) {
-        setError(lastError);
-        setLoading(false);
-        setResponseTimeInMillis(Math.round(endTime - startTime));
-        onError?.(lastError, variables);
-      }
+        if (mountedRef.current && lastError) {
+          setError(lastError);
+          setLoading(false);
+          setResponseTimeInMillis(Math.round(endTime - startTime));
+          onError?.(lastError, variables);
+        }
 
-      return null;
-    }, [instance, method, url, transform, onSuccess, onError, onMutate, retry, retryDelay]);
+        return null;
+      },
+      [instance, method, url, transform, onSuccess, onError, onMutate, retry, retryDelay]
+    );
 
     const reset = useCallback(() => {
       abortControllerRef.current?.abort();

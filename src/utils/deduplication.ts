@@ -17,8 +17,14 @@ export function generateRequestKey(
   data?: unknown
 ): string {
   const normalizedMethod = method.toUpperCase();
-  const paramString = params ? JSON.stringify(params) : '';
-  const dataString = data ? JSON.stringify(data) : '';
+  let paramString = '';
+  if (params) {
+    paramString = JSON.stringify(params);
+  }
+  let dataString = '';
+  if (data) {
+    dataString = JSON.stringify(data);
+  }
   return `${normalizedMethod}:${url}:${paramString}:${dataString}`;
 }
 
@@ -43,10 +49,7 @@ export function getPendingRequest<T>(key: string): Promise<FetchResponse<T>> | n
 /**
  * Register a new pending request
  */
-export function setPendingRequest<T>(
-  key: string,
-  promise: Promise<FetchResponse<T>>
-): void {
+export function setPendingRequest<T>(key: string, promise: Promise<FetchResponse<T>>): void {
   pendingRequests.set(key, {
     promise: promise as Promise<FetchResponse<unknown>>,
     timestamp: Date.now(),

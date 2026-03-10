@@ -1,4 +1,9 @@
 /**
+ * How to parse the response body. Use 'blob' or 'arraybuffer' for binary (PDF, images, media).
+ */
+export type ResponseType = 'json' | 'text' | 'blob' | 'arraybuffer';
+
+/**
  * Request configuration (fetch-style, no axios)
  */
 export interface FetchRequestConfig {
@@ -10,6 +15,11 @@ export interface FetchRequestConfig {
   signal?: AbortSignal;
   baseURL?: string;
   timeout?: number;
+  /**
+   * Response body type. Default: 'json' (or inferred from Content-Type when not set).
+   * Use 'blob' or 'arraybuffer' for binary files (PDF, images, audio, video).
+   */
+  responseType?: ResponseType;
 }
 
 /**

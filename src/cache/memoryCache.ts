@@ -33,7 +33,10 @@ export function createMemoryCache<T = unknown>(): CacheAdapter<T> {
     },
 
     set(key: string, value: T, options?: { ttl?: number }): void {
-      const expiry = options?.ttl ? Date.now() + options.ttl : 0;
+      let expiry = 0;
+      if (options?.ttl) {
+        expiry = Date.now() + options.ttl;
+      }
       store.set(key, { data: value, expiry });
     },
 

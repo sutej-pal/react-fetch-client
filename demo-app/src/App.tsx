@@ -4,30 +4,60 @@ import MutationDemo from './components/MutationDemo';
 import BatchDemo from './components/BatchDemo';
 import GraphQLDemo from './components/GraphQLDemo';
 import OfflineDemo from './components/OfflineDemo';
-import LoadingDemo from './components/LoadingDemo';
 import CacheDemo from './components/CacheDemo';
+import CachePolicyDemo from './components/CachePolicyDemo';
 import { Button } from './components/Button';
 import { useTheme } from './ThemeContext';
 
 function App() {
   const { theme, toggleTheme } = useTheme();
 
+  const isDark = theme === 'dark';
+  let themeLabel = 'Switch to dark mode';
+  if (isDark) {
+    themeLabel = 'Switch to light mode';
+  }
+
   return (
     <div className="min-h-screen max-w-5xl mx-auto px-4 py-10 sm:px-6 lg:px-8">
       <header className="text-center mb-14 pt-6 relative">
         <Button
           variant="icon"
+          className="absolute top-0 right-0"
           onClick={toggleTheme}
-          title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          title={themeLabel}
+          aria-label={themeLabel}
         >
-          {theme === 'dark' ? (
-            <svg className="w-5 h-5 text-fg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          {isDark && (
+            <svg
+              className="w-5 h-5 text-fg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              aria-hidden
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"
+              />
             </svg>
-          ) : (
-            <svg className="w-5 h-5 text-fg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden>
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          )}
+          {!isDark && (
+            <svg
+              className="w-5 h-5 text-fg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              aria-hidden
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
+              />
             </svg>
           )}
         </Button>
@@ -35,8 +65,8 @@ function App() {
           react-fetch-client
         </h1>
         <p className="text-muted text-lg max-w-2xl mx-auto">
-          Lightweight React hooks for data fetching with native fetch: factory-based API, TypeScript,
-          caching, batching, and offline support.
+          Lightweight React hooks for data fetching with native fetch: factory-based API,
+          TypeScript, caching, batching, and offline support.
         </p>
         <div className="mt-6 flex flex-wrap gap-2 justify-center">
           <span className="px-3 py-1 rounded-full text-xs font-semibold bg-primary/20 text-primary">
@@ -55,6 +85,9 @@ function App() {
         <section id="caching">
           <CacheDemo />
         </section>
+        <section id="cache-policies">
+          <CachePolicyDemo />
+        </section>
         <section id="abort">
           <AbortDemo />
         </section>
@@ -69,9 +102,6 @@ function App() {
         </section>
         <section id="offline">
           <OfflineDemo />
-        </section>
-        <section id="loading">
-          <LoadingDemo />
         </section>
       </main>
 

@@ -9,10 +9,14 @@ export function generateCacheKey(
   customKey?: string
 ): string {
   if (customKey) return customKey;
-  
-  const paramString = params
-    ? JSON.stringify(params, Object.keys(params).sort((a, b) => a.localeCompare(b)))
-    : '';
+
+  let paramString = '';
+  if (params) {
+    paramString = JSON.stringify(
+      params,
+      Object.keys(params).sort((a, b) => a.localeCompare(b))
+    );
+  }
   return `${url}:${paramString}`;
 }
 
@@ -73,7 +77,12 @@ export function clearCacheByPattern(
   cache: Map<string, CacheEntry<unknown>>,
   pattern: string | RegExp
 ): void {
-  const regex = typeof pattern === 'string' ? new RegExp(pattern) : pattern;
+  let regex: RegExp;
+  if (typeof pattern === 'string') {
+    regex = new RegExp(pattern);
+  } else {
+    regex = pattern;
+  }
   for (const key of cache.keys()) {
     if (regex.test(key)) {
       cache.delete(key);

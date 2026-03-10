@@ -24,12 +24,9 @@ const variantClasses: Record<ButtonVariant, string> = {
     'rounded border border-amber-500/50 text-amber-500 hover:bg-amber-500/10 font-semibold transition-colors disabled:opacity-50',
   danger:
     'rounded bg-gradient-to-br from-red-500 to-red-700 text-white hover:brightness-110 font-semibold transition-all disabled:opacity-50',
-  ghost:
-    'rounded border border-edge text-muted hover:bg-panel font-semibold transition-colors',
-  link:
-    'text-xs font-semibold uppercase text-primary hover:text-secondary transition-colors bg-transparent border-0 rounded p-0',
-  icon:
-    'rounded border border-edge bg-card hover:bg-panel transition-colors p-2',
+  ghost: 'rounded border border-edge text-muted hover:bg-panel font-semibold transition-colors',
+  link: 'text-xs font-semibold uppercase text-primary hover:text-secondary transition-colors bg-transparent border-0 rounded p-0',
+  icon: 'rounded border border-edge bg-card hover:bg-panel transition-colors p-2',
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -55,11 +52,13 @@ export const Button: React.FC<ButtonProps> = ({
   disabled,
   ...rest
 }) => {
-  const sizeClass =
-    variant === 'icon' || variant === 'link' ? '' : sizeClasses[size];
+  let finalSizeClass = sizeClasses[size];
+  if (variant === 'icon' || variant === 'link') {
+    finalSizeClass = '';
+  }
   const combined = [
     variantClasses[variant],
-    variant !== 'icon' && sizeClass,
+    variant !== 'icon' && finalSizeClass,
     fullWidth && variant !== 'icon' && 'w-full',
     className,
   ]
@@ -67,12 +66,7 @@ export const Button: React.FC<ButtonProps> = ({
     .join(' ');
 
   return (
-    <button
-      type={type}
-      className={combined}
-      disabled={disabled}
-      {...rest}
-    >
+    <button type={type} className={combined} disabled={disabled} {...rest}>
       {children}
     </button>
   );

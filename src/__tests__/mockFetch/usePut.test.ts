@@ -5,7 +5,13 @@ import { afterAll, beforeAll, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { act } from 'react';
 import { createFetchClient, createFetchHooks } from '../../factory';
-import { setMockFetch, jsonResponse, emptyResponse, installMockFetch, restoreFetch } from '../mockFetch.setup';
+import {
+  setMockFetch,
+  jsonResponse,
+  emptyResponse,
+  installMockFetch,
+  restoreFetch,
+} from '../mockFetch.setup';
 
 beforeAll(installMockFetch);
 afterAll(restoreFetch);
@@ -18,8 +24,15 @@ describe('usePut', () => {
   beforeEach(() => {
     setMockFetch(async (_, init) => {
       const body = init?.body;
-      const parsed = typeof body === 'string' ? JSON.parse(body) : body;
-      return jsonResponse({ id: 1, ...parsed });
+      let parsed = body;
+      if (typeof body === 'string') {
+        parsed = JSON.parse(body);
+      }
+      const responseBody = { id: 1 };
+      if (parsed && typeof parsed === 'object') {
+        Object.assign(responseBody, parsed);
+      }
+      return jsonResponse(responseBody);
     });
   });
 

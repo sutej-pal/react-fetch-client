@@ -70,9 +70,7 @@ const GraphQLDemo: React.FC = () => {
       );
       const res = await Promise.all(promises);
       setTime(Math.round(performance.now() - start));
-      setResults(
-        res.map((r, i) => ({ name: queries[i].op, msg: r.result }))
-      );
+      setResults(res.map((r, i) => ({ name: queries[i].op, msg: r.result })));
     } catch (err) {
       setTime(Math.round(performance.now() - start));
       console.error(err);
@@ -81,7 +79,12 @@ const GraphQLDemo: React.FC = () => {
     }
   };
 
-  const status: 'loading' | 'success' | null = loading ? 'loading' : results.length > 0 ? 'success' : null;
+  let status: 'loading' | 'success' | null = null;
+  if (loading) {
+    status = 'loading';
+  } else if (results.length > 0) {
+    status = 'success';
+  }
 
   return (
     <FeatureCard
@@ -103,13 +106,9 @@ const GraphQLDemo: React.FC = () => {
               pass your real fetch client instance.
             </p>
           </div>
-          <Button
-            variant="secondary"
-            fullWidth
-            onClick={runBatch}
-            disabled={loading}
-          >
-            {loading ? 'Running…' : 'Run 3 queries (batched)'}
+          <Button variant="secondary" fullWidth onClick={runBatch} disabled={loading}>
+            {loading && 'Running…'}
+            {!loading && 'Run 3 queries (batched)'}
           </Button>
         </div>
 
@@ -118,7 +117,7 @@ const GraphQLDemo: React.FC = () => {
             <span>Results</span>
             <span className="text-[0.65rem] font-mono text-secondary">POST /graphql</span>
           </h4>
-          {results.length > 0 ? (
+          {!!results.length && (
             <div className="space-y-3">
               {results.map((r) => (
                 <div
@@ -136,7 +135,8 @@ const GraphQLDemo: React.FC = () => {
               ))}
               <RawResponse data={results} title="raw response" />
             </div>
-          ) : (
+          )}
+          {!results.length && (
             <div className="flex-1 flex flex-col items-center justify-center py-12 text-muted/50 border-2 border-dashed border-edge rounded-xl">
               <span className="text-4xl mb-3">🕸️</span>
               <p className="text-sm font-semibold uppercase tracking-wide">No results yet</p>

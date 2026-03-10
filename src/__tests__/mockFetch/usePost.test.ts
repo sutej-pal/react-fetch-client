@@ -5,7 +5,13 @@ import { afterAll, beforeAll, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { act } from 'react';
 import { createFetchClient, createFetchHooks } from '../../factory';
-import { setMockFetch, jsonResponse, emptyResponse, installMockFetch, restoreFetch } from '../mockFetch.setup';
+import {
+  setMockFetch,
+  jsonResponse,
+  emptyResponse,
+  installMockFetch,
+  restoreFetch,
+} from '../mockFetch.setup';
 import type { MockResponseLike } from '../mockFetch.setup';
 
 beforeAll(installMockFetch);
@@ -19,8 +25,15 @@ describe('usePost', () => {
   beforeEach(() => {
     setMockFetch(async (_, init) => {
       const body = init?.body;
-      const parsed = typeof body === 'string' ? JSON.parse(body) : body;
-      return jsonResponse({ id: 3, ...parsed }, 201);
+      let parsed = body;
+      if (typeof body === 'string') {
+        parsed = JSON.parse(body);
+      }
+      const responseBody = { id: 3 };
+      if (parsed && typeof parsed === 'object') {
+        Object.assign(responseBody, parsed);
+      }
+      return jsonResponse(responseBody, 201);
     });
   });
 
@@ -174,8 +187,7 @@ describe('usePost', () => {
     it('should apply transform to response data', async () => {
       setMockFetch(async () => jsonResponse({ raw: true, id: 1 }));
 
-      const transform = (data: unknown) =>
-        ({ normalized: (data as { id: number }).id });
+      const transform = (data: unknown) => ({ normalized: (data as { id: number }).id });
 
       const { result } = renderHook(() => usePost('/posts', { transform }));
 
@@ -196,9 +208,7 @@ describe('usePost', () => {
         return jsonResponse({ success: true }, 201);
       });
 
-      const { result } = renderHook(() =>
-        usePost('/posts', { retry: 2, retryDelay: 10 })
-      );
+      const { result } = renderHook(() => usePost('/posts', { retry: 2, retryDelay: 10 }));
 
       await act(async () => {
         await result.current.mutate({ title: 'Retry' });
