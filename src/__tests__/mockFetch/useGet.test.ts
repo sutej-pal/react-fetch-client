@@ -139,13 +139,14 @@ describe('useGet', () => {
     });
 
     it('should execute with optional config override', async () => {
+      let requestUrl = '';
       setMockFetch(async (input) => {
         if (typeof input === 'string') {
-          url = input;
+          requestUrl = input;
         } else {
-          url = (input as Request).url;
+          requestUrl = (input as Request).url;
         }
-        return jsonResponse({});
+        return jsonResponse({ url: requestUrl });
       });
 
       const { result } = renderHook(() => useGet('/posts', { immediate: false }));

@@ -154,9 +154,14 @@ describe('createFetchClient', () => {
 
     it('should make PATCH request with body', async () => {
       setMockFetch(async (_, init) => {
-        let parsed = rawBody;
+        const rawBody = init?.body;
+        let parsed: unknown = rawBody;
         if (typeof rawBody === 'string') {
-          parsed = JSON.parse(rawBody);
+          try {
+            parsed = JSON.parse(rawBody);
+          } catch {
+            parsed = rawBody;
+          }
         }
         const responseBody = { id: 1 };
         if (parsed && typeof parsed === 'object') {
@@ -173,9 +178,14 @@ describe('createFetchClient', () => {
 
     it('should make PUT request with body', async () => {
       setMockFetch(async (_, init) => {
-        let parsed = rawBody;
+        const rawBody = init?.body;
+        let parsed: unknown = rawBody;
         if (typeof rawBody === 'string') {
-          parsed = JSON.parse(rawBody);
+          try {
+            parsed = JSON.parse(rawBody);
+          } catch {
+            parsed = rawBody;
+          }
         }
         const responseBody = { id: 1 };
         if (parsed && typeof parsed === 'object') {
