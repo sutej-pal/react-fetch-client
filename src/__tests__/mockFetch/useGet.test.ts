@@ -334,6 +334,36 @@ describe('useGet', () => {
       expect(fetchCalls).toBe(1);
     });
 
+    it('should call onSuccess with synthetic response when cache-first hits cache', async () => {
+      const onSuccess = vi.fn();
+      const { result } = renderHook(() =>
+        useGet('/posts', {
+          cachePolicy: 'cache-first',
+          cacheTTL: 60000,
+          onSuccess,
+        })
+      );
+
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      expect(onSuccess).toHaveBeenCalledTimes(1);
+      onSuccess.mockClear();
+
+      await act(async () => {
+        await result.current.execute();
+      });
+
+      expect(onSuccess).toHaveBeenCalledTimes(1);
+      expect(onSuccess).toHaveBeenCalledWith(
+        { items: [1, 2, 3] },
+        expect.objectContaining({
+          status: 200,
+          statusText: 'OK',
+          headers: {},
+          data: { items: [1, 2, 3] },
+        })
+      );
+    });
+
     it('should always hit network with cachePolicy: network-only (but still write cache)', async () => {
       let fetchCalls = 0;
       setMockFetch(async () => {

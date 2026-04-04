@@ -49,10 +49,7 @@ describe('createLocalStorageCache', () => {
 
   it('should use the prefix for localStorage keys', () => {
     cache.set('k', 'hello');
-    expect(localStorageMock.setItem).toHaveBeenCalledWith(
-      'test:k',
-      expect.any(String)
-    );
+    expect(localStorageMock.setItem).toHaveBeenCalledWith('test:k', expect.any(String));
   });
 
   it('should delete a key', () => {
@@ -103,13 +100,21 @@ describe('createLocalStorageCache', () => {
     expect(store['test:bad']).toBeUndefined();
   });
 
+  it('should ignore setItem failures (e.g. quota)', () => {
+    const spy = vi.spyOn(localStorageMock, 'setItem').mockImplementation(() => {
+      throw new DOMException('QuotaExceededError');
+    });
+    try {
+      expect(() => cache.set('k', 'v')).not.toThrow();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('should use default prefix when none provided', () => {
     const defaultCache = createLocalStorageCache<string>();
     defaultCache.set('x', 'val');
-    expect(localStorageMock.setItem).toHaveBeenCalledWith(
-      'rfc:x',
-      expect.any(String)
-    );
+    expect(localStorageMock.setItem).toHaveBeenCalledWith('rfc:x', expect.any(String));
   });
 
   it('should round-trip complex values through JSON', () => {

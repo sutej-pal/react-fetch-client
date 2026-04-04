@@ -42,6 +42,23 @@ describe('createIndexedDBCache', () => {
     }
   });
 
+  it('returns null when expired even if expiry delete cleanup fails', async () => {
+    let now = 1_000_000;
+    const nowSpy = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const deleteSpy = vi.spyOn(IDBObjectStore.prototype, 'delete').mockImplementation(() => {
+      throw new Error('delete failed');
+    });
+    try {
+      const cache = createIndexedDBCache<string>({ dbName, prefix: 'p:' });
+      await cache.set('k', 'v', { ttl: 50 });
+      now += 60;
+      expect(await cache.get('k')).toBeNull();
+    } finally {
+      deleteSpy.mockRestore();
+      nowSpy.mockRestore();
+    }
+  });
+
   it('should clear only prefixed keys', async () => {
     const cacheA = createIndexedDBCache<string>({ dbName, prefix: 'a:' });
     const cacheB = createIndexedDBCache<string>({ dbName, prefix: 'b:' });
@@ -53,5 +70,15 @@ describe('createIndexedDBCache', () => {
 
     expect(await cacheA.get('x')).toBeNull();
     expect(await cacheB.get('x')).toBe('2');
+  });
+
+  it('reuses an existing object store when the same db is opened again', async () => {
+    const sharedName = `rfc-shared-${Math.random().toString(16).slice(2)}`;
+    const c1 = createIndexedDBCache<string>({ dbName: sharedName, prefix: 'p1:' });
+    await c1.set('k', 'one');
+    const c2 = createIndexedDBCache<string>({ dbName: sharedName, prefix: 'p2:' });
+    await c2.set('k', 'two');
+    expect(await c1.get('k')).toBe('one');
+    expect(await c2.get('k')).toBe('two');
   });
 });

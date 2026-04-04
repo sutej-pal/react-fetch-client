@@ -8,6 +8,7 @@ export default defineConfig({
     },
   },
   test: {
+    pool: 'forks',
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/__tests__/setup.ts'],
@@ -16,7 +17,13 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
       include: ['src/**/*.ts'],
-      exclude: ['src/__tests__/**', 'src/index.ts'],
+      exclude: ['src/__tests__/**', 'src/index.ts', 'src/cache/index.ts'],
+      thresholds: {
+        statements: 98,
+        branches: 94,
+        functions: 90,
+        lines: 98,
+      },
     },
   },
 });

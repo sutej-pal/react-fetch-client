@@ -33,7 +33,7 @@ function makeHeaders(record: Record<string, string>): MockResponseLike['headers'
   };
 }
 
-function createMockResponse(
+export function createMockResponse(
   body: string,
   status: number,
   statusText: string,

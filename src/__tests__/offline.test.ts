@@ -32,6 +32,21 @@ describe('OfflineQueue', () => {
     expect(queue.getOnlineStatus()).toBe(true);
   });
 
+  it('peek returns null when the queue is empty', () => {
+    const queue = new OfflineQueue({ persist: false });
+    expect(queue.peek()).toBeNull();
+  });
+
+  it('skips window event listeners when window is undefined', () => {
+    const win = globalThis.window;
+    vi.stubGlobal('window', undefined);
+    try {
+      expect(() => new OfflineQueue({ persist: false })).not.toThrow();
+    } finally {
+      vi.stubGlobal('window', win);
+    }
+  });
+
   it('should enqueue requests with priority', () => {
     const queue = new OfflineQueue({ persist: false });
     const id1 = queue.enqueue({ url: '/low' }, 1);
@@ -50,7 +65,7 @@ describe('OfflineQueue', () => {
 
     const q = queue.getQueue();
     expect(q.length).toBe(2);
-    expect(q.find(r => r.config.url === '/1')).toBeUndefined();
+    expect(q.find((r) => r.config.url === '/1')).toBeUndefined();
   });
 
   it('should persist to localStorage', () => {
@@ -61,9 +76,18 @@ describe('OfflineQueue', () => {
   });
 
   it('should load from localStorage on init', () => {
-    vi.spyOn(localStorage, 'getItem').mockReturnValue(JSON.stringify([
-      { id: '1', config: { url: '/stored' }, priority: 0, retryCount: 0, maxRetries: 3, timestamp: Date.now() }
-    ]));
+    vi.spyOn(localStorage, 'getItem').mockReturnValue(
+      JSON.stringify([
+        {
+          id: '1',
+          config: { url: '/stored' },
+          priority: 0,
+          retryCount: 0,
+          maxRetries: 3,
+          timestamp: Date.now(),
+        },
+      ])
+    );
 
     const queue = new OfflineQueue();
     expect(queue.size()).toBe(1);
@@ -124,11 +148,63 @@ describe('OfflineQueue', () => {
     queue.clear();
     expect(queue.size()).toBe(0);
   });
+
+  it('treats as online when navigator is undefined', () => {
+    vi.stubGlobal('navigator', undefined);
+    const queue = new OfflineQueue({ persist: false });
+    expect(queue.getOnlineStatus()).toBe(true);
+  });
+
+  it('ignores invalid JSON in localStorage on init', () => {
+    vi.spyOn(localStorage, 'getItem').mockReturnValue('not-json{');
+    const queue = new OfflineQueue({ storageKey: 'bad-json' });
+    expect(queue.size()).toBe(0);
+  });
+
+  it('ignores localStorage setItem errors', () => {
+    vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
+      throw new DOMException('QuotaExceededError');
+    });
+    const queue = new OfflineQueue({ storageKey: 'q', persist: true });
+    expect(() => queue.enqueue({ url: '/a' })).not.toThrow();
+  });
+
+  it('unsubscribe stops queue notifications', () => {
+    const queue = new OfflineQueue({ persist: false });
+    const listener = vi.fn();
+    const off = queue.subscribe(listener);
+    queue.enqueue({ url: '/1' });
+    expect(listener).toHaveBeenCalledTimes(1);
+    listener.mockClear();
+    off();
+    queue.enqueue({ url: '/2' });
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('evicts first enqueued when priorities tie at max capacity', () => {
+    const queue = new OfflineQueue({ maxQueueSize: 2, persist: false });
+    const id1 = queue.enqueue({ url: '/1' }, 5);
+    queue.enqueue({ url: '/2' }, 5);
+    queue.enqueue({ url: '/3' }, 5);
+    const q = queue.getQueue();
+    expect(q).toHaveLength(2);
+    expect(q.some((r) => r.id === id1)).toBe(false);
+  });
 });
 
 describe('createOfflineQueue', () => {
   it('should create a new queue instance', () => {
     const queue = createOfflineQueue();
     expect(queue).toBeInstanceOf(OfflineQueue);
+  });
+});
+
+describe('getOfflineQueue', () => {
+  it('returns the same singleton instance', async () => {
+    vi.resetModules();
+    const { getOfflineQueue } = await import('../utils/offline');
+    const a = getOfflineQueue({ persist: false });
+    const b = getOfflineQueue();
+    expect(a).toBe(b);
   });
 });

@@ -96,4 +96,15 @@ describe('createSessionStorageCache', () => {
     expect(cache.get('bad')).toBeNull();
     expect(store['test:bad']).toBeUndefined();
   });
+
+  it('should ignore setItem failures (e.g. quota)', () => {
+    const spy = vi.spyOn(sessionStorageMock, 'setItem').mockImplementation(() => {
+      throw new DOMException('QuotaExceededError');
+    });
+    try {
+      expect(() => cache.set('k', 'v')).not.toThrow();
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });

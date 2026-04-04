@@ -405,5 +405,82 @@ describe('createFetchClient', () => {
       expect(capturedUrl).not.toContain('b=');
       expect(capturedUrl).not.toContain('c=');
     });
+
+    it('should append params with & when URL already has a query string', async () => {
+      let capturedUrl = '';
+      setMockFetch(async (input) => {
+        capturedUrl = typeof input === 'string' ? input : (input as Request).url;
+        return jsonResponse({});
+      });
+
+      const client = createFetchClient({ baseURL });
+      await client.get('/posts?existing=1', { params: { page: 2 } });
+
+      expect(capturedUrl).toContain('existing=1');
+      expect(capturedUrl).toContain('&');
+      expect(capturedUrl).toContain('page=2');
+    });
+
+    it('should JSON-stringify object and array param values', async () => {
+      let capturedUrl = '';
+      setMockFetch(async (input) => {
+        capturedUrl = typeof input === 'string' ? input : (input as Request).url;
+        return jsonResponse({});
+      });
+
+      const client = createFetchClient({ baseURL });
+      await client.get('/q', { params: { filter: { a: 1 }, tags: ['x'] } });
+
+      const u = decodeURIComponent(capturedUrl);
+      expect(u).toContain('filter');
+      expect(u).toContain('tags');
+    });
+
+    it('should send Blob body without forcing JSON content-type', async () => {
+      let initBody: BodyInit | null | undefined;
+      let contentType: string | null = null;
+      setMockFetch(async (_input, init) => {
+        initBody = init?.body;
+        const h = init?.headers;
+        if (h && typeof h === 'object' && !Array.isArray(h) && !(h instanceof Headers)) {
+          contentType = (h as Record<string, string>)['Content-Type'] ?? null;
+        }
+        return jsonResponse({}, 201);
+      });
+
+      const client = createFetchClient({ baseURL });
+      const blob = new Blob(['x'], { type: 'application/octet-stream' });
+      await client.post('/upload', blob);
+
+      expect(initBody).toBeInstanceOf(Blob);
+      expect(contentType).toBeNull();
+    });
+
+    it('should build URL from baseURL when request config omits url', async () => {
+      let capturedUrl = '';
+      setMockFetch(async (input) => {
+        capturedUrl = typeof input === 'string' ? input : (input as Request).url;
+        return jsonResponse({});
+      });
+
+      const client = createFetchClient({ baseURL });
+      await client.instance.request({ method: 'GET', params: { only: 'param' } });
+
+      expect(capturedUrl).toMatch(/^https:\/\/api\.example\.com\/?\?/);
+      expect(capturedUrl).toContain('only=param');
+    });
+
+    it('should send raw string body for POST', async () => {
+      let body: BodyInit | undefined;
+      setMockFetch(async (_input, init) => {
+        body = init?.body ?? undefined;
+        return jsonResponse({}, 201);
+      });
+
+      const client = createFetchClient({ baseURL });
+      await client.post('/echo', 'plain-text');
+
+      expect(body).toBe('plain-text');
+    });
   });
 });
