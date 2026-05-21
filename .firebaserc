@@ -1,0 +1,8 @@
+{
+  "projects": {
+    "default": "react-fetch-client",
+    "develop": "react-fetch-client"
+  },
+  "targets": {},
+  "etags": {}
+}

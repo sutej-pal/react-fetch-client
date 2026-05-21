@@ -1,18 +1,18 @@
 // ============================================
 // Factory API
 // ============================================
-export { createFetchClient, createFetchHooks, isCanceledError } from './factory';
+export { createFetchClient, createFetchHooks, isCanceledError, CachePolicy } from 'react-fetch-client';
 export type {
-  CachePolicy,
   FetchClientConfig,
   FetchClient,
   FetchClientInstance,
+  FetchClientOfflineOptions,
   FetchHooks,
   UseGetOptions,
   UseGetReturn,
-  UseMutationHookOptions,
-  UseMutationHookReturn,
-} from './factory';
+  UseMutationOptions,
+  UseMutationReturn,
+} from 'react-fetch-client';
 
 // ============================================
 // Types
@@ -60,14 +60,33 @@ export {
 } from './utils/deduplication';
 
 // Offline queue utilities
-export { OfflineQueue, getOfflineQueue, createOfflineQueue } from './utils/offline';
-export type { QueuedRequest, OfflineQueueOptions } from './utils/offline';
+export {
+  OfflineQueue,
+  getOfflineQueue,
+  createOfflineQueue,
+  toPersistableRequestConfig,
+} from 'react-fetch-client';
+export type {
+  QueuedRequest,
+  OfflineQueueOptions,
+  OfflineReplayResult,
+  OfflinePersistBackend,
+} from 'react-fetch-client';
 
-// Batch utilities
+// Batch utilities (from react-fetch-client)
 export {
   RequestBatcher,
   createBatchedFetch,
   GraphQLBatcher,
   createGraphQLBatcher,
-} from './utils/batch';
-export type { BatchRequest, BatchOptions, GraphQLBatchOptions, GraphQLQuery } from './utils/batch';
+} from 'react-fetch-client';
+export type {
+  BatchPayloadItem,
+  BatchResultItem,
+  BatchOptions,
+  BatchAllResult,
+  BatchedFetch,
+  BatchRequest,
+  GraphQLBatchOptions,
+  GraphQLQuery,
+} from 'react-fetch-client';

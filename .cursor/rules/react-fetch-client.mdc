@@ -1,0 +1,30 @@
+---
+description: Conventions for the react-fetch-client library (this repo is library-only).
+globs: src/**/*.ts
+alwaysApply: true
+---
+
+# react-fetch-client — library workspace
+
+This repository ships **only the npm library** under `src/`. A separate app or demo may live elsewhere; do not treat `demo-app/` as the product of this package.
+
+## Product stage
+
+- The library is **in active development** and is **not deployed to production** yet.
+- **Breaking API changes are acceptable** when they improve clarity or ergonomics; update exports in `src/index.ts`, types, tests, and `README.md` together.
+
+## Naming
+
+- Prefer **clear, descriptive names** over abbreviations. Longer identifiers are fine (`mergedRequestConfig`, `fetchResponse`, `serializedQueryValue`).
+- Reserve short names only for well-known locals in very small scopes (e.g. loop index `i`).
+
+## Style and readability
+
+- **No ternary operator** (`condition ? a : b`). Use `if` / `else`, assign to a variable, early returns, or `condition && …` for simple JSX-style branches. See root `.cursorrules` for examples.
+- **Human-oriented comments**: explain *why* or non-obvious constraints (e.g. Node `undici` AbortController, cache adapter async fire-and-forget). Avoid comments that only restate the next line.
+- Remove **unreachable and unused** code, exports, and dependencies; verify with `npm run typecheck` and `npm test`.
+
+## Scope of edits
+
+- Focus changes on **`src/`** (and tests under `src/__tests__`, `src/**/__tests__`).
+- Do not expand the published bundle with demo-only UI dependencies.
