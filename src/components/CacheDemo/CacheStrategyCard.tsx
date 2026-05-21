@@ -85,7 +85,7 @@ function CacheStrategyCardInner({
   badgeFallbackClassName,
   accordionItem,
 }: Readonly<CacheStrategyCardProps>) {
-  const [clearCacheState, setClearCacheState] = useState<'idle' | 'loading' | 'success'>('success');
+  const [clearCacheState, setClearCacheState] = useState<'idle' | 'loading' | 'success'>('idle');
   const clearCacheTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
