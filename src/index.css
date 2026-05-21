@@ -1,0 +1,87 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Dark theme (default) */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  /* Matches tailwind.config.js theme.extend.colors.primary.DEFAULT */
+  --theme-primary: #6366f1;
+  --theme-bg: #0f172a;
+  --theme-surface: #1e293b;
+  --theme-fg: #f8fafc;
+  --theme-muted: #94a3b8;
+  --theme-edge: rgba(255, 255, 255, 0.1);
+  --theme-card: rgba(0, 0, 0, 0.2);
+  --theme-panel: rgba(255, 255, 255, 0.05);
+  --theme-code-bg: rgba(0, 0, 0, 0.4);
+  --theme-code-border: #334155;
+  --theme-code-fg: #34d399;
+  --theme-gradient-start: rgba(99, 102, 241, 0.12);
+  --theme-gradient-end: rgba(168, 85, 247, 0.12);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --theme-primary: #6366f1;
+  --theme-bg: #f8fafc;
+  --theme-surface: #f1f5f9;
+  --theme-fg: #0f172a;
+  --theme-muted: #64748b;
+  --theme-edge: #e2e8f0;
+  --theme-card: #ffffff;
+  --theme-panel: #f1f5f9;
+  --theme-code-bg: #e2e8f0;
+  --theme-code-border: #cbd5e1;
+  --theme-code-fg: #047857;
+  --theme-gradient-start: rgba(99, 102, 241, 0.08);
+  --theme-gradient-end: rgba(168, 85, 247, 0.08);
+}
+
+html {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  background-color: var(--theme-bg);
+  color: var(--theme-fg);
+}
+
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--theme-primary) #f5f5f4;
+}
+
+[data-theme='dark'] .custom-scrollbar {
+  scrollbar-color: var(--theme-primary) #404040;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background-color: #f5f5f4;
+  border: 1px solid #e7e5e4;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: var(--theme-primary);
+}
+
+.custom-scrollbar::-webkit-scrollbar-corner {
+  background-color: #f5f5f4;
+}
+
+[data-theme='dark'] .custom-scrollbar::-webkit-scrollbar-track {
+  background-color: #404040;
+  border-color: #525252;
+}
+
+[data-theme='dark'] .custom-scrollbar::-webkit-scrollbar-corner {
+  background-color: #404040;
+}

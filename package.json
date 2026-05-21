@@ -1,69 +1,45 @@
 {
-  "name": "react-fetch-client",
-  "version": "1.0.0",
-  "description": "Lightweight React hooks for data fetching with native fetch - simple factory-based API, TypeScript support, caching, and request cancellation",
-  "main": "dist/index.js",
-  "module": "dist/index.mjs",
-  "types": "dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.js"
-    }
-  },
-  "files": [
-    "dist"
-  ],
+  "name": "demo-app",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
   "scripts": {
-    "build": "tsup src/index.ts --format cjs,esm --dts --clean",
-    "dev": "tsup src/index.ts --format cjs,esm --dts --watch",
+    "start": "vite",
+    "dev": "vite",
+    "batch-server": "node server/batch-server.mjs",
+    "build": "tsc --noEmit && vite build",
+    "build:hosting": "vite build",
+    "deploy:firebase": "node scripts/deploy-firebase.mjs",
     "lint": "eslint src --ext .ts,.tsx",
-    "format": "prettier --write \"src/**/*.{ts,tsx,js,json,md}\"",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx,js,json,md}\"",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
-    "prepare": "husky",
-    "prepublishOnly": "npm run typecheck && npm run test && npm run build"
+    "postinstall": "npm run build --prefix ../react-fech-client"
   },
   "lint-staged": {
-    "*.{ts,tsx,js,jsx,json,md}": "prettier --write"
-  },
-  "keywords": [
-    "react",
-    "fetch",
-    "hooks",
-    "data-fetching",
-    "api",
-    "http",
-    "https",
-    "typescript",
-    "cache",
-    "retry"
-  ],
-  "author": "",
-  "license": "MIT",
-  "peerDependencies": {
-    "react": ">=16.8.0"
-  },
-  "devDependencies": {
-    "@testing-library/react": "^14.2.0",
-    "@types/react": "^18.2.0",
-    "@vitest/coverage-v8": "^1.2.0",
-    "fake-indexeddb": "^6.2.5",
-    "husky": "^9.1.7",
-    "lint-staged": "^15.4.3",
-    "msw": "^2.1.0",
-    "prettier": "^3.4.2",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "tsup": "^8.0.0",
-    "typescript": "^5.3.0",
-    "vitest": "^1.2.0"
+    "src/**/*.{ts,tsx}": "eslint --fix"
   },
   "dependencies": {
-    "lucide-react": "^0.574.0"
+    "lucide-react": "^1.8.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-fetch-client": "file:../react-fech-client",
+    "react-scrollspy-navigation": "^2.0.7",
+    "sonner": "^2.0.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.19.19",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.3",
+    "autoprefixer": "^10.4.20",
+    "eslint": "^10.3.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.2",
+    "globals": "^17.6.0",
+    "lint-staged": "^16.4.0",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.15",
+    "typescript": "~5.6.2",
+    "typescript-eslint": "^8.59.2",
+    "vite": "^5.4.10"
   }
 }

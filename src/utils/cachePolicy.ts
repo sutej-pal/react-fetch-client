@@ -1,4 +1,4 @@
-import type { CachePolicy } from '../factory';
+import type { CachePolicy } from 'react-fetch-client';
 
 function escapeRegExp(input: string): string {
   return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

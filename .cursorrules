@@ -1,0 +1,30 @@
+# Cursor — react-fetch-client
+
+Detailed conventions for this repo live in **`.cursor/rules/react-fetch-client.mdc`** (always applied for `src/**/*.ts`).
+
+## Summary
+
+- **Library only**: ship code from `src/`; demos live outside this package’s concern.
+- **Pre-release**: breaking API changes are OK when coordinated with exports, types, tests, and README.
+- **Names**: descriptive and readable; long names are encouraged over cryptic abbreviations.
+- **Comments**: prefer “why” over “what”; delete noise and stale comments.
+- **Dead code**: remove unused / unreachable code and unused dependencies.
+
+## No ternary operator
+
+Do not use `condition ? a : b`. Use conditional variables, early returns, or `condition && …` (see examples below).
+
+### Variable assignment
+
+Bad: `const text = isOnline ? 'Online' : 'Offline';`  
+Good: assign with `if (isOnline) { … } else { … }`.
+
+### Early return
+
+Bad: `return x ? y : z;`  
+Good: `if (x) return y; return z;`
+
+### JSX-style branches
+
+Bad: `{flag ? <A /> : <B />}`  
+Good: compute `let content = …` with `if` / `else`, then `{content}`.
