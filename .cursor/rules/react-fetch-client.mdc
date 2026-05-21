@@ -1,30 +1,45 @@
 ---
-description: Conventions for the react-fetch-client library (this repo is library-only).
-globs: src/**/*.ts
+description: Conventions for the react-fetch-client interactive demo app (Vite + React).
+globs: src/**/*.{ts,tsx}
 alwaysApply: true
 ---
 
-# react-fetch-client — library workspace
+# react-fetch-client — demo app
 
-This repository ships **only the npm library** under `src/`. A separate app or demo may live elsewhere; do not treat `demo-app/` as the product of this package.
+This repository is the **interactive demo** for the [`react-fetch-client`] npm package. It showcases hooks, clients, caching, and related APIs.
+
+## Library vs demo
+
+- **Library source** lives in the sibling package at `../react-fech-client`. Fix bugs, add APIs, types, and tests there.
+- **This repo** wires the library into demos: shared clients in `src/api.ts`, section components under `src/components/`, and demo-only helpers (`src/cache/`, `src/utils/`, `server/batch-server.mjs`).
+- The app depends on `react-fetch-client` via `file:../react-fech-client`; `postinstall` builds that package. After library changes, rebuild or reinstall so the demo picks them up.
+
+## Demo layout
+
+- **`src/App.tsx`** — section shell, hash/scroll navigation, theme toaster.
+- **`src/api.ts`** — `createFetchClient`, `createFetchHooks`, cache factories, and demo-specific instances (JSONPlaceholder, Pokémon, abort delay, batch client). Prefer extending this file over duplicating client setup in components.
+- **`src/components/*Demo.tsx`** — one feature per scroll section (`ScrollSection` + sidebar hash). Reuse `Common.tsx` (`FeatureCard`, `DataItem`, `RawResponse`), `Button`, `InputField`, `FetchMetrics`.
+- **`src/components/CacheDemo/`** — multi-strategy caching UI; follow existing patterns (`CacheStrategyCard`, `useCacheStrategySection`, static content split).
+- New demos: add a component, register it in `App.tsx` and `Sidebar` / scroll nav, and document the scenario in a short header blurb inside the section.
 
 ## Product stage
 
-- The library is **in active development** and is **not deployed to production** yet.
-- **Breaking API changes are acceptable** when they improve clarity or ergonomics; update exports in `src/index.ts`, types, tests, and `README.md` together.
+- The **library** is in active development (breaking API changes are OK in `../react-fech-client`).
+- This **demo** should stay in sync with the library: update imports and `api.ts` when exports or hook signatures change.
 
 ## Naming
 
-- Prefer **clear, descriptive names** over abbreviations. Longer identifiers are fine (`mergedRequestConfig`, `fetchResponse`, `serializedQueryValue`).
+- Prefer **clear, descriptive names** over abbreviations. Longer identifiers are fine (`mergedRequestConfig`, `cacheStrategyLabel`).
 - Reserve short names only for well-known locals in very small scopes (e.g. loop index `i`).
 
 ## Style and readability
 
-- **No ternary operator** (`condition ? a : b`). Use `if` / `else`, assign to a variable, early returns, or `condition && …` for simple JSX-style branches. See root `.cursorrules` for examples.
-- **Human-oriented comments**: explain *why* or non-obvious constraints (e.g. Node `undici` AbortController, cache adapter async fire-and-forget). Avoid comments that only restate the next line.
-- Remove **unreachable and unused** code, exports, and dependencies; verify with `npm run typecheck` and `npm test`.
+- **No ternary operator** (`condition ? a : b`). Use `if` / `else`, assign to a variable, early returns, or `condition && …` for simple branches. See root `.cursorrules` for examples.
+- **Human-oriented comments**: explain *why* or non-obvious demo constraints (e.g. abort delay ms, mock fetch timing). Avoid comments that only restate the next line.
+- Remove **unreachable and unused** code and dependencies; verify with `npm run build` and `npm run lint`.
 
 ## Scope of edits
 
-- Focus changes on **`src/`** (and tests under `src/__tests__`, `src/**/__tests__`).
-- Do not expand the published bundle with demo-only UI dependencies.
+- Focus changes on **`src/`** (components, hooks, `api.ts`, demo cache/utils) and **`server/`** when batch/offline backends need tweaks.
+- Do **not** reimplement library internals here—import from `react-fetch-client` or change the sibling package.
+- UI stack: React 18, Vite, Tailwind (`src/index.css`, theme tokens in `src/theme.ts`). Keep demo-only dependencies out of the library package.

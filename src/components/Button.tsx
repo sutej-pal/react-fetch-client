@@ -1,4 +1,5 @@
 import React, { ButtonHTMLAttributes, ReactNode } from 'react';
+import { cn } from '../utils';
 
 type ButtonVariant =
   | 'primary'
@@ -17,14 +18,15 @@ const variantClasses: Record<ButtonVariant, string> = {
   secondary:
     'rounded border-2 border-secondary/40 text-secondary hover:bg-secondary/10 font-semibold transition-colors disabled:opacity-50',
   outline:
-    'rounded-lg border border-edge text-muted hover:bg-panel font-semibold transition-colors',
+    'rounded-lg border border-edge text-muted hover:bg-panel font-semibold transition-colors duration-200 ease-in-out',
   outlineDanger:
     'rounded border border-red-500/50 text-red-500 hover:bg-red-500/10 font-semibold transition-colors disabled:opacity-50',
   outlineWarning:
     'rounded border border-amber-500/50 text-amber-500 hover:bg-amber-500/10 font-semibold transition-colors disabled:opacity-50',
   danger:
     'rounded bg-gradient-to-br from-red-500 to-red-700 text-white hover:brightness-110 font-semibold transition-all disabled:opacity-50',
-  ghost: 'rounded border border-edge text-muted hover:bg-panel font-semibold transition-colors',
+  ghost:
+    'rounded border border-edge text-muted hover:bg-panel font-semibold transition-colors duration-200 ease-in-out',
   link: 'text-xs font-semibold uppercase text-primary hover:text-secondary transition-colors bg-transparent border-0 rounded p-0',
   icon: 'rounded border border-edge bg-card hover:bg-panel transition-colors p-2',
 };
@@ -38,8 +40,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const sizeClasses: Record<string, string> = {
-  sm: 'px-4 py-2 text-sm',
-  md: 'py-3 px-3',
+  sm: 'inline-flex h-9 items-center justify-center gap-1.5 px-4 text-sm leading-none',
+  md: 'inline-flex h-11 items-center justify-center gap-1.5 px-3 text-sm leading-none',
 };
 
 export const Button: React.FC<ButtonProps> = ({
@@ -56,14 +58,12 @@ export const Button: React.FC<ButtonProps> = ({
   if (variant === 'icon' || variant === 'link') {
     finalSizeClass = '';
   }
-  const combined = [
+  const combined = cn(
     variantClasses[variant],
     variant !== 'icon' && finalSizeClass,
     fullWidth && variant !== 'icon' && 'w-full',
-    className,
-  ]
-    .filter(Boolean)
-    .join(' ');
+    className
+  );
 
   return (
     <button type={type} className={combined} disabled={disabled} {...rest}>

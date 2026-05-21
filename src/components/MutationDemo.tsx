@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { CircleDashed } from 'lucide-react';
 import { usePlaceholderPost, usePlaceholderDelete } from '../api';
 import { Button } from './Button';
 import { InputField } from './InputField';
@@ -106,7 +107,15 @@ const MutationDemo: React.FC = () => {
                 }
               }}
             />
-            <Button variant="primary" size="sm" onClick={handleCreate} disabled={creating}>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleCreate}
+              disabled={creating}
+              className="min-w-24 shrink-0"
+              aria-busy={creating}
+            >
+              {creating && <CircleDashed className="h-4 w-4 shrink-0 animate-spin" aria-hidden />}
               Publish
             </Button>
           </div>
@@ -164,11 +173,12 @@ const MutationDemo: React.FC = () => {
               variant={(deleteRes && 'ghost') || 'danger'}
               fullWidth
               size="sm"
-              className="mt-6"
+              className="mt-6 min-h-9"
               onClick={(deleteRes && resetDelete) || handleDelete}
               disabled={deleting}
+              aria-busy={deleting}
             >
-              {deleting && 'Deleting…'}
+              {deleting && <CircleDashed className="h-4 w-4 shrink-0 animate-spin" aria-hidden />}
               {!deleting && deleteRes && 'Reset demo'}
               {!deleting && !deleteRes && 'Confirm delete'}
             </Button>

@@ -85,7 +85,7 @@ function CacheStrategyCardInner({
   badgeFallbackClassName,
   accordionItem,
 }: Readonly<CacheStrategyCardProps>) {
-  const [clearCacheState, setClearCacheState] = useState<'idle' | 'loading' | 'success'>('idle');
+  const [clearCacheState, setClearCacheState] = useState<'idle' | 'loading' | 'success'>('success');
   const clearCacheTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -166,7 +166,7 @@ function CacheStrategyCardInner({
   }
 
   let clearCacheButtonClassName =
-    'ml-auto inline-flex h-9 w-40 shrink-0 items-center justify-center gap-1.5';
+    'ml-auto w-40 shrink-0 bg-transparent transition-colors duration-200 ease-in-out';
   if (clearCacheState === 'success') {
     clearCacheButtonClassName = `${clearCacheButtonClassName} border-emerald-500/60 bg-emerald-500 text-white hover:bg-emerald-600`;
   }
@@ -192,11 +192,12 @@ function CacheStrategyCardInner({
           <Button
             variant={buttonVariant}
             size="sm"
-            className="inline-flex h-9 w-24 shrink-0 items-center justify-center gap-1.5"
+            className="w-24 shrink-0"
             onClick={() => refetch()}
             disabled={loading}
+            aria-busy={loading}
           >
-            {loading && <CircleDashed className="h-4 w-4 animate-spin" aria-hidden />}
+            {loading && <CircleDashed className="h-4 w-4 shrink-0 animate-spin" aria-hidden />}
             Fetch
           </Button>
         </div>
@@ -211,7 +212,9 @@ function CacheStrategyCardInner({
         >
           {clearCacheState !== 'success' && <span>Clear Cache</span>}
           {clearCacheState === 'success' && <span>Cache Cleared</span>}
-          {clearCacheState === 'loading' && <CircleDashed className="h-4 w-4 animate-spin" />}
+          {clearCacheState === 'loading' && (
+            <CircleDashed className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
+          )}
           {clearCacheState === 'success' && <Check className="h-4 w-4" />}
         </Button>
       </div>

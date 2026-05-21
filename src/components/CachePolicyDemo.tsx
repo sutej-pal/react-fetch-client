@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, CircleDashed } from 'lucide-react';
 import { CachePolicy, type CacheAdapter } from 'react-fetch-client';
 import { Button } from './Button';
 import { InputField } from './InputField';
 import { DataItem, FeatureCard, RawResponse } from './Common';
 import { advancedCacheClient, demoCacheAdapters, useAdvancedCacheGet } from '../api';
-import { CircleDashed } from 'lucide-react';
+import { cn } from '../utils';
 
 type PolicyChoice = 'client-default' | CachePolicy;
 type StorageChoice = keyof typeof demoCacheAdapters;
@@ -27,6 +28,81 @@ function prettyStorage(choice: StorageChoice): string {
   if (choice === 'local') return 'localStorage';
   if (choice === 'session') return 'sessionStorage';
   return 'memory';
+}
+
+type ClearCacheButtonProps = {
+  idleLabel: string;
+  onClear: () => void | Promise<void>;
+  title?: string;
+  className?: string;
+};
+
+function ClearCacheButton({
+  idleLabel,
+  onClear,
+  title,
+  className = 'shrink-0 bg-transparent transition-colors duration-200 ease-in-out',
+}: Readonly<ClearCacheButtonProps>) {
+  const [clearCacheState, setClearCacheState] = useState<'idle' | 'loading' | 'success'>('idle');
+  const clearCacheTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (clearCacheTimerRef.current) {
+        clearTimeout(clearCacheTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleClearCache = useCallback(async () => {
+    if (clearCacheState === 'loading') {
+      return;
+    }
+    if (clearCacheTimerRef.current) {
+      clearTimeout(clearCacheTimerRef.current);
+      clearCacheTimerRef.current = null;
+    }
+
+    setClearCacheState('loading');
+    try {
+      await Promise.resolve(onClear());
+      setClearCacheState('success');
+      clearCacheTimerRef.current = setTimeout(() => {
+        setClearCacheState('idle');
+        clearCacheTimerRef.current = null;
+      }, 1000);
+    } catch {
+      setClearCacheState('idle');
+    }
+  }, [clearCacheState, onClear]);
+
+  let buttonClassName = cn(className);
+  if (clearCacheState === 'success') {
+    buttonClassName = cn(
+      buttonClassName,
+      'border-emerald-500/60 bg-emerald-500 text-white hover:bg-emerald-600'
+    );
+  }
+
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      className={buttonClassName}
+      onClick={() => {
+        void handleClearCache();
+      }}
+      disabled={clearCacheState === 'loading'}
+      title={title}
+    >
+      {clearCacheState !== 'success' && <span>{idleLabel}</span>}
+      {clearCacheState === 'success' && <span>Cache Cleared</span>}
+      {clearCacheState === 'loading' && (
+        <CircleDashed className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
+      )}
+      {clearCacheState === 'success' && <Check className="h-4 w-4 shrink-0" aria-hidden />}
+    </Button>
+  );
 }
 
 const CachePolicyDemo: React.FC = () => {
@@ -61,9 +137,13 @@ const CachePolicyDemo: React.FC = () => {
 
   const isCachedHit = responseTimeInMillis === 0;
 
-  const clearCache = async () => {
+  const clearStorageCache = useCallback(async () => {
     await Promise.resolve(adapter.clear?.());
-  };
+  }, [adapter]);
+
+  const clearClientAdapter = useCallback(async () => {
+    await Promise.resolve(advancedCacheClient.cacheAdapter?.clear?.());
+  }, []);
 
   let resultContent: React.ReactNode;
   if (data) {
@@ -201,21 +281,26 @@ const CachePolicyDemo: React.FC = () => {
           </div>
 
           <div className="mt-6 flex flex-wrap gap-2">
-            <Button variant="primary" size="sm" onClick={() => refetch()} disabled={loading}>
-              {loading && <CircleDashed className="h-4 w-4 animate-spin" aria-hidden />}
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => refetch()}
+              disabled={loading}
+              className="min-w-24"
+              aria-busy={loading}
+            >
+              {loading && <CircleDashed className="h-4 w-4 shrink-0 animate-spin" aria-hidden />}
               Fetch
             </Button>
-            <Button variant="outline" size="sm" onClick={clearCache}>
-              Clear {prettyStorage(storage)} cache
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => advancedCacheClient.cacheAdapter?.clear?.()}
+            <ClearCacheButton
+              idleLabel={`Clear ${prettyStorage(storage)} cache`}
+              onClear={clearStorageCache}
+            />
+            <ClearCacheButton
+              idleLabel="Clear client adapter"
+              onClear={clearClientAdapter}
               title="Clears the client-level adapter only (memory) — storage selection uses per-hook adapter override"
-            >
-              Clear client adapter
-            </Button>
+            />
           </div>
 
           <div className="mt-6 space-y-0">

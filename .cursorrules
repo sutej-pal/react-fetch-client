@@ -4,7 +4,7 @@ Detailed conventions for this repo live in **`.cursor/rules/react-fetch-client.m
 
 ## Summary
 
-- **Library only**: ship code from `src/`; demos live outside this package’s concern.
+- **Demo app**: Vite + React UI for `react-fetch-client`; library code lives in `../react-fech-client`.
 - **Pre-release**: breaking API changes are OK when coordinated with exports, types, tests, and README.
 - **Names**: descriptive and readable; long names are encouraged over cryptic abbreviations.
 - **Comments**: prefer “why” over “what”; delete noise and stale comments.

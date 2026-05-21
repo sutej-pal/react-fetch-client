@@ -113,9 +113,6 @@ const MultipleInstances: React.FC = () => {
     setCommittedUserId(next);
   }
 
-  const showPostMeta = postLoading || postTime != null;
-  const showUserMeta = userLoading || userTime != null;
-
   return (
     <FeatureCard
       title="Multiple Instances"
@@ -124,11 +121,9 @@ const MultipleInstances: React.FC = () => {
     >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="rounded-xl bg-panel border border-edge p-4">
-          <div className="flex items-center justify-between mb-3 gap-2">
+          <div className="flex items-center justify-between mb-3 gap-2 min-h-6">
             <h4 className="m-0 font-bold text-primary">Post request</h4>
-            {showPostMeta && (
-              <FetchMetrics loading={postLoading} source="network" responseTimeInMillis={postTime} />
-            )}
+            <FetchMetrics loading={postLoading} source="network" responseTimeInMillis={postTime} />
           </div>
           {postError && (
             <div className="mb-4 py-2 px-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
@@ -164,12 +159,10 @@ const MultipleInstances: React.FC = () => {
               type="button"
               onClick={() => commitPostId()}
               disabled={postLoading}
-              className="inline-flex items-center justify-center gap-2 min-w-28"
+              className="min-w-28"
               aria-busy={postLoading}
             >
-              {postLoading && (
-                <CircleDashed className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
-              )}
+              {postLoading && <CircleDashed className="h-4 w-4 shrink-0 animate-spin" aria-hidden />}
               Get post
             </Button>
           </div>
@@ -185,11 +178,9 @@ const MultipleInstances: React.FC = () => {
         </div>
 
         <div className="rounded-xl bg-panel border border-edge p-4">
-          <div className="flex items-center justify-between mb-3 gap-2">
+          <div className="flex items-center justify-between mb-3 gap-2 min-h-6">
             <h4 className="m-0 font-bold text-secondary">User request</h4>
-            {showUserMeta && (
-              <FetchMetrics loading={userLoading} source="network" responseTimeInMillis={userTime} />
-            )}
+            <FetchMetrics loading={userLoading} source="network" responseTimeInMillis={userTime} />
           </div>
           {userError && (
             <div className="mb-4 py-2 px-3 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
@@ -226,7 +217,7 @@ const MultipleInstances: React.FC = () => {
               type="button"
               onClick={() => commitUserId()}
               disabled={userLoading}
-              className="inline-flex items-center justify-center gap-2 min-w-28"
+              className="min-w-28"
               aria-busy={userLoading}
             >
               {userLoading && <CircleDashed className="h-4 w-4 shrink-0 animate-spin" aria-hidden />}

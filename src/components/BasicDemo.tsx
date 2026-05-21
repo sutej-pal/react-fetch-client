@@ -94,8 +94,6 @@ const BasicDemo: React.FC = () => {
 
   const showResultBlock = !!pokemon;
   const showErrorBlock = !!pokeError;
-  const showFetchMeta = pokeLoading || pokeTime != null;
-
   let fetchSource: FetchSource = 'network';
   if (!pokeLoading && pokeTime === 0) {
     fetchSource = 'cached';
@@ -122,14 +120,12 @@ const BasicDemo: React.FC = () => {
       <div className="rounded-xl bg-card border border-edge p-6 flex flex-col">
         <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
           <h4 className="text-secondary font-bold m-0">PokeAPI</h4>
-          <div className="flex flex-wrap items-center gap-2 justify-end">
-            {showFetchMeta && (
-              <FetchMetrics
-                loading={pokeLoading}
-                source={fetchSource}
-                responseTimeInMillis={pokeTime}
-              />
-            )}
+          <div className="flex flex-wrap items-center gap-2 justify-end min-h-6">
+            <FetchMetrics
+              loading={pokeLoading}
+              source={fetchSource}
+              responseTimeInMillis={pokeTime}
+            />
           </div>
         </div>
         <p className="text-xs text-muted mb-4 m-0">
@@ -165,13 +161,11 @@ const BasicDemo: React.FC = () => {
             type="button"
             onClick={runSearch}
             disabled={pokeLoading || normalizedInput.length === 0}
-            className="min-w-32  shrink-0"
+            className="min-w-32 shrink-0"
+            aria-busy={pokeLoading}
           >
-            {pokeLoading && <span className="flex items-center">
-              <CircleDashed className="h-4 w-4 animate-spin" />
-              <span className="ml-2">Searching</span>
-            </span>}
-            {!pokeLoading && 'Search'}
+            {pokeLoading && <CircleDashed className="h-4 w-4 shrink-0 animate-spin" aria-hidden />}
+            Search
           </Button>
         </div>
 

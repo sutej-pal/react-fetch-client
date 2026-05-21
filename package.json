@@ -17,12 +17,14 @@
     "src/**/*.{ts,tsx}": "eslint --fix"
   },
   "dependencies": {
+    "clsx": "^2.1.1",
     "lucide-react": "^1.8.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-fetch-client": "file:../react-fech-client",
     "react-scrollspy-navigation": "^2.0.7",
-    "sonner": "^2.0.7"
+    "sonner": "^2.0.7",
+    "tailwind-merge": "^3.6.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { CircleDashed } from 'lucide-react';
 import { createGraphQLBatcher } from 'react-fetch-client';
 import { Button } from './Button';
 import type { FetchClientInstance, FetchRequestConfig, FetchResponse } from 'react-fetch-client';
@@ -93,9 +94,15 @@ const GraphQLDemo: React.FC = () => {
               pass your real fetch client instance.
             </p>
           </div>
-          <Button variant="secondary" fullWidth onClick={runBatch} disabled={loading}>
-            {loading && 'Running…'}
-            {!loading && 'Run 3 queries (batched)'}
+          <Button
+            variant="secondary"
+            fullWidth
+            onClick={runBatch}
+            disabled={loading}
+            aria-busy={loading}
+          >
+            {loading && <CircleDashed className="h-4 w-4 shrink-0 animate-spin" aria-hidden />}
+            Run 3 queries (batched)
           </Button>
         </div>
 

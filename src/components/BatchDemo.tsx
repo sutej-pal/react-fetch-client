@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { CircleDashed } from 'lucide-react';
 import {
   BATCH_DEMO_DEFAULTS,
   createBatchDemoBatchedFetch,
@@ -128,10 +129,7 @@ const BatchDemo: React.FC = () => {
     }
   };
 
-  let batchButtonLabel = `Run batch (${postIds.length} requests → ${expectedBatchPosts} POST /batch)`;
-  if (loading) {
-    batchButtonLabel = 'Running batch…';
-  }
+  const batchButtonLabel = `Run batch (${postIds.length} → ${expectedBatchPosts} POST /batch)`;
 
   return (
     <FeatureCard
@@ -254,9 +252,12 @@ const BatchDemo: React.FC = () => {
             <div className="flex justify-end">
               <Button
                 variant="primary"
+                size="md"
                 onClick={fetchMultiple}
                 disabled={loading || postIds.length === 0}
+                aria-busy={loading}
               >
+                {loading && <CircleDashed className="h-4 w-4 shrink-0 animate-spin" aria-hidden />}
                 {batchButtonLabel}
               </Button>
             </div>

@@ -1,7 +1,9 @@
-import React from 'react';
+import type { FC } from 'react';
+import { CircleDashed } from 'lucide-react';
 import { useSlowGet } from '../api';
 import { Button } from './Button';
 import { FeatureCard } from './Common';
+import { cn } from '../utils';
 
 interface Post {
   id: number;
@@ -10,23 +12,80 @@ interface Post {
   userId: number;
 }
 
-const AbortDemo: React.FC = () => {
-  const { data, loading, error, refetch, abort } = useSlowGet<Post>(
-    '/posts/1',
-    { immediate: false }
-  );
+const ABORT_DOCS = `abort() or abort({ clear: true }) → stop request and clear data/error.
+abort({ clear: false }) → stop request only (keep existing data).`;
+
+const RESULT_SHELL =
+  'flex h-44 flex-col overflow-hidden rounded-xl';
+
+const PANEL_BODY = 'flex h-full flex-col';
+const PLACEHOLDER_PANEL = `${PANEL_BODY} items-center justify-center rounded-xl border-2 border-edge bg-panel/30 px-4 text-center text-sm text-muted`;
+const SCROLL_PANEL = `${PANEL_BODY} overflow-y-auto rounded-xl`;
+
+type AbortResultPanelProps = {
+  loading: boolean;
+  error: Error | null;
+  data: Post | null | undefined;
+};
+
+function AbortResultPanel({ loading, error, data }: Readonly<AbortResultPanelProps>) {
+  if (loading) {
+    return (
+      <div className={cn(PLACEHOLDER_PANEL, 'border-dashed')}>
+        <span className="animate-pulse">Loading post…</span>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div
+        className={`${SCROLL_PANEL} border border-red-500/30 bg-red-500/10 px-4 py-4 text-sm text-red-500`}
+        role="alert"
+      >
+        {error.message}
+      </div>
+    );
+  }
+
+  if (data) {
+    return (
+      <div className={`${SCROLL_PANEL} bg-panel p-4`}>
+        <div className="text-[0.65rem] font-bold uppercase tracking-wide text-primary mb-1">
+          Post #{data.id}
+        </div>
+        <h4 className="mt-0 mb-2 font-bold text-fg">{data.title}</h4>
+        <p className="m-0 text-sm text-muted">{data.body}</p>
+      </div>
+    );
+  }
+
+  return <div className={PLACEHOLDER_PANEL}>No data. Click Fetch to load.</div>;
+}
+
+const AbortDemo: FC = () => {
+  const { data, loading, error, refetch, abort } = useSlowGet<Post>('/posts/1', {
+    immediate: false,
+  });
 
   return (
     <FeatureCard
       title="Abort & cancel"
       description="Stop an in-flight request. Cancel keeps the last result on screen; abort also clears all state."
-      docs={`abort() or abort({ clear: true }) → stop request and clear data/error. \nabort({ clear: false }) → stop request only (keep existing data).`}
+      docs={ABORT_DOCS}
     >
-      <div className="rounded-xl bg-card border border-edge p-6 flex flex-col">
-        <div className="flex flex-wrap gap-3 mb-6">
-          <Button variant="primary" size="sm" onClick={() => refetch()} disabled={loading}>
-            {loading && 'Fetching…'}
-            {!loading && 'Refetch'}
+      <div className="flex flex-col rounded-xl border border-edge bg-card p-6">
+        <div className="mb-6 flex flex-wrap gap-3">
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={refetch}
+            disabled={loading}
+            className="w-32"
+            aria-busy={loading}
+          >
+            {loading && <CircleDashed className="h-4 w-4 shrink-0 animate-spin" aria-hidden />}
+            Fetch
           </Button>
           <Button
             variant="outlineWarning"
@@ -48,39 +107,15 @@ const AbortDemo: React.FC = () => {
           </Button>
         </div>
 
-        <p className="text-muted text-xs mb-4">
-          Each request is artificially delayed by 3s so you can try the buttons. Click{' '}
-          <strong>Refetch</strong> to start a request, then within 3s click <strong>Cancel</strong>{' '}
-          (to stop the request and set loading false, keeping existing data/error) or <strong>Abort</strong> (to stop the request and clear all state).
+        <p className="mb-4 text-xs text-muted">
+          Each request is delayed 3s so you can try the buttons. Click <strong>Fetch</strong>, then
+          within 3s use <strong>Cancel</strong> (stop, keep data/error) or <strong>Abort</strong>{' '}
+          (stop and clear all state).
         </p>
 
-        {loading && (
-          <div className="py-6 rounded-xl bg-panel border border-edge flex items-center justify-center gap-2 text-muted">
-            <span className="animate-pulse">Loading post…</span>
-          </div>
-        )}
-
-        {error && (
-          <div className="py-4 px-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-500 text-sm">
-            {error.message}
-          </div>
-        )}
-
-        {data && !loading && (
-          <div className="p-4 rounded-xl bg-panel border border-edge">
-            <div className="text-[0.65rem] font-bold uppercase text-primary tracking-wide mb-1">
-              Post #{data.id}
-            </div>
-            <h4 className="text-fg font-bold mt-0 mb-2">{data.title}</h4>
-            <p className="text-muted text-sm m-0">{data.body}</p>
-          </div>
-        )}
-
-        {!data && !loading && !error && (
-          <div className="py-8 rounded-xl border-2 border-dashed border-edge text-center text-muted text-sm">
-            No data. Click Refetch to load.
-          </div>
-        )}
+        <div className={RESULT_SHELL} aria-live="polite" aria-busy={loading}>
+          <AbortResultPanel loading={loading} error={error} data={data} />
+        </div>
       </div>
     </FeatureCard>
   );
