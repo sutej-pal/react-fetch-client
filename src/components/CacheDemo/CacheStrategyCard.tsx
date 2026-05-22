@@ -166,7 +166,7 @@ function CacheStrategyCardInner({
   }
 
   let clearCacheButtonClassName =
-    'ml-auto w-40 shrink-0 bg-transparent transition-colors duration-200 ease-in-out';
+    'shrink-0 bg-transparent transition-colors duration-200 ease-in-out';
   if (clearCacheState === 'success') {
     clearCacheButtonClassName = `${clearCacheButtonClassName} border-emerald-500/60 bg-emerald-500 text-white hover:bg-emerald-600`;
   }
@@ -175,24 +175,28 @@ function CacheStrategyCardInner({
     <>
       <p className="text-muted text-xs mb-3">{description}</p>
       <pre className="custom-scrollbar mb-4 min-w-0 w-full max-w-full overflow-x-auto rounded border border-code-border bg-code-bg p-3 font-mono text-xs text-code-fg">
-        <code className="block min-w-0 whitespace-pre">{codeExample}</code>
+        <code className="block min-w-0 whitespace-pre-wrap break-words sm:whitespace-pre">
+          {codeExample}
+        </code>
       </pre>
 
-      <div className="mb-6 flex w-full flex-wrap items-center gap-2">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <div className="mr-0 text-xs font-semibold text-muted">POST ID:</div>
+      <div className="mb-6 flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="mr-0 shrink-0 text-xs font-semibold text-muted">POST ID:</span>
           <InputField
             type="number"
             value={id}
             onChange={(event) => setId(Number(event.target.value))}
-            className="w-20"
+            className="w-20 flex-1 sm:flex-none"
             ringColorClass={focusRingClassName}
             min={1}
           />
+        </div>
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <Button
             variant={buttonVariant}
             size="sm"
-            className="w-24 shrink-0"
+            className="flex-1 sm:w-24 sm:shrink-0 sm:flex-none"
             onClick={() => refetch()}
             disabled={loading}
             aria-busy={loading}
@@ -200,23 +204,23 @@ function CacheStrategyCardInner({
             {loading && <CircleDashed className="h-4 w-4 shrink-0 animate-spin" aria-hidden />}
             Fetch
           </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className={`${clearCacheButtonClassName} flex-1 sm:ml-auto sm:w-40 sm:shrink-0 sm:flex-none`}
+            onClick={() => {
+              void handleClearCache();
+            }}
+            disabled={clearCacheState === 'loading'}
+          >
+            {clearCacheState !== 'success' && <span>Clear Cache</span>}
+            {clearCacheState === 'success' && <span>Cache Cleared</span>}
+            {clearCacheState === 'loading' && (
+              <CircleDashed className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
+            )}
+            {clearCacheState === 'success' && <Check className="h-4 w-4" />}
+          </Button>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className={clearCacheButtonClassName}
-          onClick={() => {
-            void handleClearCache();
-          }}
-          disabled={clearCacheState === 'loading'}
-        >
-          {clearCacheState !== 'success' && <span>Clear Cache</span>}
-          {clearCacheState === 'success' && <span>Cache Cleared</span>}
-          {clearCacheState === 'loading' && (
-            <CircleDashed className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
-          )}
-          {clearCacheState === 'success' && <Check className="h-4 w-4" />}
-        </Button>
       </div>
 
       {error && (
@@ -243,18 +247,20 @@ function CacheStrategyCardInner({
     }
 
     return (
-      <div className="bg-card">
+      <div className="min-w-0 max-w-full bg-card">
         <h3 className="m-0">
           <button
             type="button"
             id={headerId}
-            className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-panel/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+            className="flex w-full min-w-0 flex-col items-stretch gap-2 px-4 py-3 text-left transition hover:bg-panel/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary sm:flex-row sm:items-center sm:justify-between sm:gap-3"
             aria-expanded={isExpanded}
             aria-controls={panelId}
             onClick={onToggle}
           >
-            <span className={`text-sm font-bold truncate min-w-0 ${titleClassName}`}>{title}</span>
-            <div className="flex items-center gap-2 shrink-0">
+            <span className={`min-w-0 text-sm font-bold sm:truncate ${titleClassName}`}>
+              {title}
+            </span>
+            <div className="flex min-w-0 items-center justify-between gap-2 sm:shrink-0 sm:justify-end">
               {metrics}
               <ChevronDown className={chevronClass} aria-hidden />
             </div>
@@ -266,8 +272,8 @@ function CacheStrategyCardInner({
           aria-hidden={!isExpanded}
           className={`${sectionClass} ${sectionGridRowsClass}`}
         >
-          <div className="min-h-0">
-            <div className="p-4 sm:p-6">{body}</div>
+          <div className="min-h-0 min-w-0 overflow-hidden">
+            <div className="min-w-0 p-4 sm:p-6">{body}</div>
           </div>
         </section>
       </div>

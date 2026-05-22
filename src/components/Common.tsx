@@ -15,7 +15,7 @@ export const FeatureCard: React.FC<FeatureCardProps> = ({
   children,
 }) => {
   return (
-    <div className="bg-card border border-edge min-h-full min-w-0 max-w-full rounded-md p-8 w-full">
+    <div className="bg-card border border-edge min-h-full min-w-0 max-w-full rounded-md p-4 sm:p-8 w-full">
       <div className="mb-6 min-w-0">
         <h3 className="m-0 text-2xl font-bold text-primary">{title}</h3>
         <div className="mt-2 max-w-2xl text-sm text-muted">{description}</div>

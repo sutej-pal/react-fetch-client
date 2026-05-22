@@ -132,7 +132,7 @@ const BasicDemo: React.FC = () => {
           The first request runs for the initial name on load. Surprise me only fills the field; press Search (or Enter)
           to fetch. Press Search again with the same name to see a cache hit (0ms response time).
         </p>
-        <div className="flex flex-wrap gap-2 mb-4 items-stretch">
+        <div className="flex gap-2 mb-4 items-stretch flex-col sm:flex-row">
           <div className="relative min-w-[10rem] flex-1">
             <InputField
               type="text"
