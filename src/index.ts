@@ -19,6 +19,7 @@ export type {
 // ============================================
 export { FetchError } from './types';
 export type { CacheEntry, FetchRequestConfig, FetchResponse, ResponseType } from './types';
+export type { ProgressEvent } from 'react-fetch-client';
 
 // ============================================
 // Utilities

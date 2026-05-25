@@ -3,6 +3,7 @@ import { useHashSectionScroll } from './hooks/useHashSectionScroll';
 import { useScrollHashSync } from './hooks/useScrollHashSync';
 import { useTheme } from './theme';
 import AbortDemo from './components/AbortDemo';
+import UploadDemo from './components/UploadDemo';
 import BasicConfiguration from './components/BasicConfiguration';
 import BasicDemo from './components/BasicDemo';
 import MultipleInstances from './components/MultipleInstances';
@@ -58,6 +59,9 @@ function App() {
           </ScrollSection>
           <ScrollSection name="abort-requests">
             <AbortDemo />
+          </ScrollSection>
+          <ScrollSection name="file-upload">
+            <UploadDemo />
           </ScrollSection>
           <ScrollSection name="coming-soon">
             <ComingSoonDemo />

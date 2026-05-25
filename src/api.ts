@@ -156,10 +156,14 @@ export const BATCH_DEMO_DEFAULTS = {
 /** Proxied to local batch server via Vite (`/api` → http://localhost:3100, path rewrite strips `/api`). */
 export const BATCH_API_BASE = '/api';
 
+/** Local upload demo uses a throttled server; allow long uploads (default client timeout is 30s). */
+export const BATCH_DEMO_UPLOAD_TIMEOUT_MS = 5 * 60 * 1000;
+
 export const batchDemoClient = createFetchClient({
   baseURL: BATCH_API_BASE,
   headers: { 'Content-Type': 'application/json' },
   defaultCachePolicy: CachePolicy.NoCache,
+  timeout: BATCH_DEMO_UPLOAD_TIMEOUT_MS,
 });
 
 export type BatchDemoBatchedFetchOptions = {
@@ -179,3 +183,5 @@ export function createBatchDemoBatchedFetch(
     batchEndpoint: '/batch',
   });
 }
+
+export const { usePost: useUploadPost } = createFetchHooks(batchDemoClient);
