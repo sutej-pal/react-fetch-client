@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -22,7 +22,7 @@ interface UploadResponse {
   message: string;
 }
 
-type FileItemPhase = 'pending' | 'uploading' | 'success' | 'error' | 'cancelled';
+type FileItemPhase = 'pending' | 'uploading' | 'success' | 'error';
 
 interface FileUploadItem {
   id: string;
@@ -33,6 +33,33 @@ interface FileUploadItem {
   errorMessage?: string;
   response?: UploadResponse;
 }
+
+interface UploadDerivedState {
+  pendingItems: FileUploadItem[];
+  activeItems: FileUploadItem[];
+  queueItems: FileUploadItem[];
+  hasItems: boolean;
+  hasError: boolean;
+  allSuccess: boolean;
+  anyUploading: boolean;
+  uploadFinished: boolean;
+  canAddFiles: boolean;
+  canEditQueue: boolean;
+  overallProgress: { percent: number; bytesSent: number; totalBytes: number };
+}
+
+const PHASE_PROGRESS_STYLES: Record<
+  FileItemPhase,
+  { percentClass: string; barClass: string }
+> = {
+  pending: { percentClass: 'text-primary', barClass: 'bg-primary' },
+  uploading: { percentClass: 'text-primary', barClass: 'bg-primary' },
+  success: { percentClass: 'text-emerald-500', barClass: 'bg-emerald-500' },
+  error: { percentClass: 'text-red-400', barClass: 'bg-red-500' },
+};
+
+const DROP_ZONE_BASE =
+  'relative overflow-hidden rounded-2xl border-2 border-dashed p-6 sm:p-8 transition-all duration-200';
 
 function createFileId(file: File): string {
   return `${file.name}-${file.size}-${file.lastModified}`;
@@ -54,34 +81,109 @@ function formatBytes(n: number): string {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function buildDropZoneClasses(
-  isDragOver: boolean,
-  canAddFiles: boolean,
-  anyUploading: boolean
-): string {
-  const base =
-    'relative overflow-hidden rounded-2xl border-2 border-dashed p-6 sm:p-8 transition-all duration-200';
+function buildDropZoneClasses(isDragOver: boolean, canAddFiles: boolean): string {
   if (!canAddFiles) {
-    return `${base} border-edge bg-panel/30 cursor-default`;
-  }
-  if (anyUploading) {
-    return `${base} border-edge bg-panel/30 cursor-default`;
+    return `${DROP_ZONE_BASE} border-edge bg-panel/30 cursor-default`;
   }
   if (isDragOver) {
-    return `${base} cursor-pointer border-primary bg-primary/10 scale-[1.01] shadow-lg shadow-primary/10`;
+    return `${DROP_ZONE_BASE} cursor-pointer border-primary bg-primary/10 scale-[1.01] shadow-lg shadow-primary/10`;
   }
-  return `${base} cursor-pointer border-edge bg-panel/40 hover:border-primary/40 hover:bg-panel/60`;
+  return `${DROP_ZONE_BASE} cursor-pointer border-edge bg-panel/40 hover:border-primary/40 hover:bg-panel/60`;
 }
 
-function statusLabelForPhase(phase: FileItemPhase): string {
+function statusLabelForPhase(phase: FileItemPhase, errorMessage?: string): string {
+  if (phase === 'error' && errorMessage) return errorMessage;
   if (phase === 'uploading') return 'In progress';
   if (phase === 'success') return 'Complete';
   if (phase === 'error') return 'Failed';
-  if (phase === 'cancelled') return 'Cancelled by user';
   return 'Waiting';
 }
 
-function FileTypeIcon({ file, className }: { file: File; className?: string }) {
+function deriveUploadState(items: FileUploadItem[], isUploading: boolean): UploadDerivedState {
+  const pendingItems: FileUploadItem[] = [];
+  const activeItems: FileUploadItem[] = [];
+  const queueItems: FileUploadItem[] = [];
+  let hasError = false;
+  let successCount = 0;
+  let anyItemUploading = false;
+  let finishedCount = 0;
+  let totalBytes = 0;
+  let bytesSent = 0;
+
+  for (const item of items) {
+    switch (item.phase) {
+      case 'pending':
+        pendingItems.push(item);
+        queueItems.push(item);
+        break;
+      case 'uploading':
+        anyItemUploading = true;
+        activeItems.push(item);
+        queueItems.push(item);
+        totalBytes += item.file.size;
+        bytesSent += item.bytesSent;
+        break;
+      case 'success':
+        successCount += 1;
+        finishedCount += 1;
+        activeItems.push(item);
+        totalBytes += item.file.size;
+        bytesSent += item.file.size;
+        break;
+      case 'error':
+        hasError = true;
+        finishedCount += 1;
+        activeItems.push(item);
+        break;
+      default:
+        break;
+    }
+  }
+
+  const hasItems = items.length > 0;
+  const allSuccess = hasItems && successCount === items.length;
+  const anyUploading = anyItemUploading || isUploading;
+  const uploadFinished = !anyUploading && hasItems && finishedCount === items.length;
+  const canAddFiles = !anyUploading && !uploadFinished;
+  const canEditQueue = anyUploading || (pendingItems.length > 0 && !uploadFinished);
+
+  let percent = 0;
+  if (totalBytes > 0) {
+    percent = Math.min(100, Math.round((bytesSent / totalBytes) * 100));
+  }
+
+  return {
+    pendingItems,
+    activeItems,
+    queueItems,
+    hasItems,
+    hasError,
+    allSuccess,
+    anyUploading,
+    uploadFinished,
+    canAddFiles,
+    canEditQueue,
+    overallProgress: { percent, bytesSent, totalBytes },
+  };
+}
+
+function filesFromFileList(list: FileList | null): File[] {
+  if (!list) return [];
+  return Array.from(list);
+}
+
+function uploadedSummary(count: number): string {
+  if (count === 1) return '1 file uploaded';
+  return `${count} files uploaded`;
+}
+
+const FileTypeIcon = memo(function FileTypeIcon({
+  file,
+  className,
+}: {
+  file: File;
+  className?: string;
+}) {
   const iconClass = className ?? 'h-5 w-5';
   if (file.type.startsWith('image/')) {
     return <FileImage className={iconClass} strokeWidth={1.75} aria-hidden />;
@@ -90,7 +192,7 @@ function FileTypeIcon({ file, className }: { file: File; className?: string }) {
     return <FileVideo className={iconClass} strokeWidth={1.75} aria-hidden />;
   }
   return <FileIcon className={iconClass} strokeWidth={1.75} aria-hidden />;
-}
+});
 
 type UploadProgressRowProps = {
   file: File;
@@ -99,13 +201,11 @@ type UploadProgressRowProps = {
   bytesSent: number;
   totalBytes: number;
   phase: FileItemPhase;
-  onCancel?: () => void;
-  onRemove?: () => void;
-  showCancel?: boolean;
-  showRemove?: boolean;
+  onCancel: () => void;
+  showCancel: boolean;
 };
 
-function UploadProgressRow({
+const UploadProgressRow = memo(function UploadProgressRow({
   file,
   statusLabel,
   percent,
@@ -113,25 +213,9 @@ function UploadProgressRow({
   totalBytes,
   phase,
   onCancel,
-  onRemove,
   showCancel,
-  showRemove,
 }: UploadProgressRowProps) {
-  let percentClass = 'text-primary';
-  if (phase === 'error') {
-    percentClass = 'text-red-400';
-  }
-  if (phase === 'success') {
-    percentClass = 'text-emerald-500';
-  }
-
-  let barClass = 'bg-primary';
-  if (phase === 'error') {
-    barClass = 'bg-red-500';
-  }
-  if (phase === 'success') {
-    barClass = 'bg-emerald-500';
-  }
+  const { percentClass, barClass } = PHASE_PROGRESS_STYLES[phase];
 
   return (
     <div
@@ -141,7 +225,7 @@ function UploadProgressRow({
     >
       <div className="flex gap-3">
         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary">
-          <FileTypeIcon file={file} /> 
+          <FileTypeIcon file={file} />
         </div>
 
         <div className="min-w-0 flex-1">
@@ -159,23 +243,12 @@ function UploadProgressRow({
               {percent}%
             </span>
 
-            {showCancel && onCancel && (
+            {showCancel && (
               <button
                 type="button"
                 className="shrink-0 rounded-md p-1 text-muted transition-colors hover:bg-panel hover:text-fg"
                 aria-label={`Cancel upload of ${file.name}`}
                 onClick={onCancel}
-              >
-                <X className="h-5 w-5" strokeWidth={2} aria-hidden />
-              </button>
-            )}
-
-            {showRemove && onRemove && (
-              <button
-                type="button"
-                className="shrink-0 rounded-md p-1 text-muted transition-colors hover:bg-panel hover:text-fg"
-                aria-label={`Remove ${file.name}`}
-                onClick={onRemove}
               >
                 <X className="h-5 w-5" strokeWidth={2} aria-hidden />
               </button>
@@ -198,39 +271,42 @@ function UploadProgressRow({
       </div>
     </div>
   );
-}
+});
 
-function filesFromFileList(list: FileList | null): File[] {
-  if (!list) return [];
-  return Array.from(list);
-}
-
-function uploadedSummary(count: number): string {
-  if (count === 1) return '1 file uploaded';
-  return `${count} files uploaded`;
-}
-
-function computeOverallProgress(items: FileUploadItem[]): {
-  percent: number;
-  bytesSent: number;
-  totalBytes: number;
-} {
-  let totalBytes = 0;
-  let bytesSent = 0;
-  for (const item of items) {
-    totalBytes += item.file.size;
-    if (item.phase === 'success') {
-      bytesSent += item.file.size;
-    } else if (item.phase === 'uploading') {
-      bytesSent += item.bytesSent;
-    }
+const QueueRow = memo(function QueueRow({
+  item,
+  onRemove,
+}: {
+  item: FileUploadItem;
+  onRemove: (id: string) => void;
+}) {
+  const isUploading = item.phase === 'uploading';
+  let actionLabel = 'Remove';
+  let statusHint = 'Waiting';
+  if (isUploading) {
+    actionLabel = 'Cancel upload';
+    statusHint = 'Uploading…';
   }
-  let percent = 0;
-  if (totalBytes > 0) {
-    percent = Math.min(100, Math.round((bytesSent / totalBytes) * 100));
-  }
-  return { percent, bytesSent, totalBytes };
-}
+
+  return (
+    <li className="flex items-center gap-3 rounded-lg border border-edge bg-panel/50 px-3 py-2">
+      <FileTypeIcon file={item.file} className="h-4 w-4 shrink-0 text-primary" />
+      <div className="min-w-0 flex-1">
+        <span className="block truncate text-sm text-fg">{item.file.name}</span>
+        <span className="text-xs text-muted">{statusHint}</span>
+      </div>
+      <span className="shrink-0 text-xs text-muted">{formatBytes(item.file.size)}</span>
+      <button
+        type="button"
+        className="shrink-0 rounded p-1 text-muted hover:text-fg"
+        aria-label={`${actionLabel} ${item.file.name}`}
+        onClick={() => onRemove(item.id)}
+      >
+        <X className="h-4 w-4" />
+      </button>
+    </li>
+  );
+});
 
 const UPLOAD_USAGE_SNIPPET = `import { createFetchClient, isCanceledError } from 'react-fetch-client';
 
@@ -285,13 +361,37 @@ const UploadDemo: React.FC = () => {
   const [isUploading, setIsUploading] = useState(false);
   const [lastResponses, setLastResponses] = useState<UploadResponse[]>([]);
 
-  const updateItem = useCallback((id: string, patch: Partial<FileUploadItem>) => {
-    setItems((prev) =>
-      prev.map((item) => {
-        if (item.id === id) return { ...item, ...patch };
-        return item;
-      })
-    );
+  const derived = useMemo(() => deriveUploadState(items, isUploading), [items, isUploading]);
+
+  const totalReceivedBytes = useMemo(
+    () => lastResponses.reduce((sum, r) => sum + r.bytes, 0),
+    [lastResponses]
+  );
+
+  const patchItem = useCallback((id: string, patch: Partial<FileUploadItem>) => {
+    setItems((prev) => {
+      let changed = false;
+      const next = prev.map((item) => {
+        if (item.id !== id) return item;
+        changed = true;
+        return { ...item, ...patch };
+      });
+      if (!changed) return prev;
+      return next;
+    });
+  }, []);
+
+  const patchUploadProgress = useCallback((id: string, percent: number, bytesSent: number) => {
+    setItems((prev) => {
+      const index = prev.findIndex((item) => item.id === id);
+      if (index === -1) return prev;
+      const item = prev[index];
+      if (item.phase !== 'uploading') return prev;
+      if (item.percent === percent && item.bytesSent === bytesSent) return prev;
+      const next = prev.slice();
+      next[index] = { ...item, percent, bytesSent };
+      return next;
+    });
   }, []);
 
   const addFiles = useCallback((incoming: File[], allowAdd: boolean) => {
@@ -311,6 +411,7 @@ const UploadDemo: React.FC = () => {
           bytesSent: 0,
         });
       }
+      if (next.length === prev.length) return prev;
       return next;
     });
     setLastResponses([]);
@@ -320,7 +421,10 @@ const UploadDemo: React.FC = () => {
     const controller = abortControllersRef.current.get(id);
     controller?.abort();
     abortControllersRef.current.delete(id);
-    setItems((prev) => prev.filter((item) => item.id !== id));
+    setItems((prev) => {
+      if (!prev.some((item) => item.id === id)) return prev;
+      return prev.filter((item) => item.id !== id);
+    });
   }, []);
 
   const clearAll = useCallback(() => {
@@ -339,7 +443,7 @@ const UploadDemo: React.FC = () => {
       const controller = new AbortController();
       abortControllersRef.current.set(id, controller);
 
-      updateItem(id, {
+      patchItem(id, {
         phase: 'uploading',
         percent: 0,
         bytesSent: 0,
@@ -355,13 +459,10 @@ const UploadDemo: React.FC = () => {
           signal: controller.signal,
           timeout: BATCH_DEMO_UPLOAD_TIMEOUT_MS,
           onUploadProgress: (event) => {
-            updateItem(id, {
-              bytesSent: event.loaded,
-              percent: percentFromProgress(event),
-            });
+            patchUploadProgress(id, percentFromProgress(event), event.loaded);
           },
         });
-        updateItem(id, {
+        patchItem(id, {
           phase: 'success',
           percent: 100,
           bytesSent: file.size,
@@ -370,11 +471,7 @@ const UploadDemo: React.FC = () => {
         setLastResponses((prev) => [...prev, response.data]);
       } catch (err) {
         if (isCanceledError(err)) {
-          updateItem(id, {
-            phase: 'cancelled',
-            percent: 0,
-            bytesSent: 0,
-          });
+          setItems((prev) => prev.filter((item) => item.id !== id));
           return;
         }
         let message = 'Upload failed';
@@ -383,18 +480,15 @@ const UploadDemo: React.FC = () => {
         } else if (err instanceof Error) {
           message = err.message;
         }
-        updateItem(id, {
-          phase: 'error',
-          errorMessage: message,
-        });
+        patchItem(id, { phase: 'error', errorMessage: message });
       } finally {
         abortControllersRef.current.delete(id);
       }
     },
-    [updateItem]
+    [patchItem, patchUploadProgress]
   );
 
-  const handleUploadAll = async () => {
+  const handleUploadAll = useCallback(async () => {
     const pending = items.filter((item) => item.phase === 'pending');
     if (pending.length === 0 || isUploading) return;
 
@@ -405,17 +499,18 @@ const UploadDemo: React.FC = () => {
     await Promise.all(pending.map((item) => uploadOne(item.id, item.file)));
 
     setIsUploading(false);
-  };
-
-  const handleCancelOne = (id: string) => {
-    const controller = abortControllersRef.current.get(id);
-    controller?.abort();
-  };
+  }, [items, isUploading, uploadOne]);
 
   const handleCancelAll = useCallback(() => {
     for (const controller of abortControllersRef.current.values()) {
       controller.abort();
     }
+    abortControllersRef.current.clear();
+    setItems((prev) => {
+      const next = prev.filter((item) => item.phase !== 'uploading');
+      if (next.length === prev.length) return prev;
+      return next;
+    });
     setIsUploading(false);
     setIsDragOver(false);
   }, []);
@@ -430,39 +525,36 @@ const UploadDemo: React.FC = () => {
     };
   }, []);
 
-  const pendingItems = items.filter((item) => item.phase === 'pending');
-  const cancelledItems = items.filter((item) => item.phase === 'cancelled');
-  const activeItems = items.filter(
-    (item) => item.phase === 'uploading' || item.phase === 'success' || item.phase === 'error'
+  const onFileChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      addFiles(filesFromFileList(e.target.files), derived.canAddFiles);
+      if (inputRef.current) inputRef.current.value = '';
+    },
+    [addFiles, derived.canAddFiles]
   );
-  const hasItems = items.length > 0;
-  const allSuccess = hasItems && items.every((item) => item.phase === 'success');
-  const anyUploading = items.some((item) => item.phase === 'uploading') || isUploading;
-  const uploadFinished =
-    !anyUploading &&
-    items.length > 0 &&
-    items.every((item) => item.phase === 'success' || item.phase === 'error');
-  const canAddFiles = !anyUploading && !uploadFinished;
-  const canEditQueue =
-    anyUploading ||
-    ((pendingItems.length > 0 || cancelledItems.length > 0) && !uploadFinished);
 
-  const queueItems = items.filter(
-    (item) =>
-      item.phase === 'pending' || item.phase === 'uploading' || item.phase === 'cancelled'
+  const onDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      setIsDragOver(false);
+      addFiles(filesFromFileList(e.dataTransfer.files), derived.canAddFiles);
+    },
+    [addFiles, derived.canAddFiles]
   );
-  const overallProgress = computeOverallProgress(items);
 
-  const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    addFiles(filesFromFileList(e.target.files), canAddFiles);
-    if (inputRef.current) inputRef.current.value = '';
-  };
-
-  const onDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    addFiles(filesFromFileList(e.dataTransfer.files), canAddFiles);
-  };
+  const {
+    pendingItems,
+    activeItems,
+    queueItems,
+    hasItems,
+    hasError,
+    allSuccess,
+    anyUploading,
+    uploadFinished,
+    canAddFiles,
+    canEditQueue,
+    overallProgress,
+  } = derived;
 
   let uploadButtonLabel = 'Start upload';
   if (pendingItems.length > 1) {
@@ -516,7 +608,7 @@ const UploadDemo: React.FC = () => {
               if (!e.currentTarget.contains(e.relatedTarget as Node)) setIsDragOver(false);
             }}
             onDrop={onDrop}
-            className={buildDropZoneClasses(isDragOver, canAddFiles, false)}
+            className={buildDropZoneClasses(isDragOver, canAddFiles)}
             onClick={() => canAddFiles && inputRef.current?.click()}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
@@ -560,70 +652,15 @@ const UploadDemo: React.FC = () => {
 
                 {canEditQueue && queueItems.length > 0 && (
                   <ul className="m-0 max-h-40 list-none space-y-1 overflow-y-auto p-0 custom-scrollbar">
-                    {queueItems.map((item) => {
-                      let actionLabel = 'Remove';
-                      let actionHandler = () => removeItem(item.id);
-                      if (item.phase === 'uploading') {
-                        actionLabel = 'Cancel upload';
-                        actionHandler = () => handleCancelOne(item.id);
-                      }
-
-                      let statusHint = 'Waiting';
-                      if (item.phase === 'uploading') {
-                        statusHint = 'Uploading…';
-                      }
-                      if (item.phase === 'cancelled') {
-                        statusHint = 'Cancelled by user';
-                      }
-
-                      let statusHintClass = 'text-xs text-muted';
-                      if (item.phase === 'cancelled') {
-                        statusHintClass = 'text-xs text-red-600 dark:text-red-400';
-                      }
-
-                      let rowClass = 'flex items-center gap-3 rounded-lg border border-edge bg-panel/50 px-3 py-2';
-                      if (item.phase === 'cancelled') {
-                        rowClass =
-                          'flex items-center gap-3 rounded-lg border border-amber-500/25 bg-amber-500/5 px-3 py-2';
-                      }
-
-                      return (
-                        <li
-                          key={item.id}
-                          className={rowClass}
-                        >
-                          <FileTypeIcon
-                            file={item.file}
-                            className="h-4 w-4 shrink-0 text-primary"
-                          />
-                          <div className="min-w-0 flex-1">
-                            <span className="block truncate text-sm text-fg">{item.file.name}</span>
-                            <span className={statusHintClass}>{statusHint}</span>
-                          </div>
-                          <span className="shrink-0 text-xs text-muted">
-                            {formatBytes(item.file.size)}
-                          </span>
-                          <button
-                            type="button"
-                            className="shrink-0 rounded p-1 text-muted hover:text-fg"
-                            aria-label={`${actionLabel} ${item.file.name}`}
-                            onClick={actionHandler}
-                          >
-                            <X className="h-4 w-4" />
-                          </button>
-                        </li>
-                      );
-                    })}
+                    {queueItems.map((item) => (
+                      <QueueRow key={item.id} item={item} onRemove={removeItem} />
+                    ))}
                   </ul>
                 )}
 
-                {(pendingItems.length > 0 || cancelledItems.length > 0) && !uploadFinished && (
+                {pendingItems.length > 0 && !uploadFinished && (
                   <p className="m-0 text-xs text-muted">
-                    {pendingItems.length > 0 && <span>{pendingItems.length} ready</span>}
-                    {pendingItems.length > 0 && cancelledItems.length > 0 && <span> · </span>}
-                    {cancelledItems.length > 0 && (
-                      <span>{cancelledItems.length} cancelled</span>
-                    )}
+                    <span>{pendingItems.length} ready</span>
                     <span> · {items.length} total</span>
                   </p>
                 )}
@@ -645,23 +682,17 @@ const UploadDemo: React.FC = () => {
                 percent = 100;
                 bytesSent = item.file.size;
               }
-
-              let statusLabel = statusLabelForPhase(item.phase);
-              if (item.phase === 'error' && item.errorMessage) {
-                statusLabel = item.errorMessage;
-              }
-
               return (
                 <UploadProgressRow
                   key={item.id}
                   file={item.file}
                   phase={item.phase}
-                  statusLabel={statusLabel}
+                  statusLabel={statusLabelForPhase(item.phase, item.errorMessage)}
                   percent={percent}
                   bytesSent={bytesSent}
                   totalBytes={item.file.size}
                   showCancel={item.phase === 'uploading' && canEditQueue}
-                  onCancel={() => handleCancelOne(item.id)}
+                  onCancel={() => removeItem(item.id)}
                 />
               );
             })}
@@ -735,7 +766,7 @@ const UploadDemo: React.FC = () => {
               <div className="text-sm">
                 <p className="m-0 font-semibold">{uploadedSummary(lastResponses.length)}</p>
                 <p className="m-0 mt-1 opacity-90">
-                  Total received {formatBytes(lastResponses.reduce((sum, r) => sum + r.bytes, 0))}
+                  Total received {formatBytes(totalReceivedBytes)}
                 </p>
               </div>
             </div>
@@ -746,7 +777,7 @@ const UploadDemo: React.FC = () => {
           </div>
         )}
 
-        {items.some((i) => i.phase === 'error') && (
+        {hasError && (
           <div className="flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
             <p className="m-0">
