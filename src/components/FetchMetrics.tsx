@@ -2,19 +2,21 @@ import { memo, type ReactNode } from 'react';
 import { CircleDashed } from 'lucide-react';
 import type { FetchSource } from '../utils/formatFetchTime';
 
-const BADGE = 'text-[0.65rem] px-2 py-0.5 rounded font-semibold uppercase leading-none';
-const TIME_BADGE =
-  'text-[0.65rem] bg-panel text-muted px-2 py-0.5 rounded font-semibold font-mono tabular-nums border border-edge leading-none';
-const DEFAULT_NETWORK = 'bg-panel border border-edge text-muted text-primary';
+const BADGE_BASE =
+  'inline-flex h-[1.375rem] items-center justify-center rounded border border-edge px-2 text-[0.65rem] font-semibold leading-none';
+
+const SOURCE_BADGE = `${BADGE_BASE} uppercase`;
+const TIME_BADGE = `${BADGE_BASE} min-w-[2.75rem] bg-panel font-mono tabular-nums text-muted`;
+const DEFAULT_NETWORK = 'bg-panel text-muted';
 
 function sourceBadgeClass(source: FetchSource, networkClassName?: string): string {
   if (source === 'cached') {
-    return `${BADGE} bg-emerald-500/20 text-emerald-400`;
+    return `${SOURCE_BADGE} bg-emerald-500/20 text-emerald-400`;
   }
   if (networkClassName) {
-    return `${BADGE} ${networkClassName}`;
+    return `${SOURCE_BADGE} ${networkClassName}`;
   }
-  return `${BADGE} ${DEFAULT_NETWORK}`;
+  return `${SOURCE_BADGE} ${DEFAULT_NETWORK}`;
 }
 
 interface FetchMetricsProps {
@@ -71,10 +73,7 @@ function FetchMetricsInner({
       >
         {sourceLabel}
       </span>
-      <span
-        className={`${TIME_BADGE} inline-flex h-[1.375rem] min-w-[2.75rem] items-center justify-center ${timeBadgeVisibility}`}
-        aria-hidden={!showTime}
-      >
+      <span className={`${TIME_BADGE} ${timeBadgeVisibility}`} aria-hidden={!showTime}>
         {timeContent}
       </span>
     </div>
