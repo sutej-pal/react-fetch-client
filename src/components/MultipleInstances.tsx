@@ -179,7 +179,7 @@ const MultipleInstances: React.FC = () => {
 
         <div className="rounded-xl bg-panel border border-edge p-4">
           <div className="flex items-center justify-between mb-3 gap-2 min-h-6">
-            <h4 className="m-0 font-bold text-secondary">User request</h4>
+            <h4 className="m-0 font-bold text-primary">User request</h4>
             <FetchMetrics loading={userLoading} source="network" responseTimeInMillis={userTime} />
           </div>
           {userError && (
