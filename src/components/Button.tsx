@@ -14,9 +14,9 @@ type ButtonVariant =
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'rounded border border-edge/60 bg-secondary text-bg hover:bg-accent font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-colors',
+    'rounded bg-primary hover:bg-primary-hover text-white font-semibold disabled:opacity-50 disabled:cursor-not-allowed transition-all',
   secondary:
-    'rounded border border-edge bg-panel text-fg hover:bg-surface font-semibold transition-colors disabled:opacity-50',
+    'rounded border-2 border-secondary/40 text-secondary hover:bg-secondary/10 font-semibold transition-colors disabled:opacity-50',
   outline:
     'rounded-lg border border-edge text-muted hover:bg-panel font-semibold transition-colors duration-200 ease-in-out',
   outlineDanger:

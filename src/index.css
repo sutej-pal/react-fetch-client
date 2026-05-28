@@ -2,69 +2,41 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Minimal grayscale theme */
-
+/* Dark theme (default) */
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
-
-  /* Core palette */
-  --theme-primary: #f5f5f5;
-  --theme-primary-hover: #e5e5e5;
-  --theme-secondary: #d4d4d4;
-  --theme-accent: #a3a3a3;
-
-  --theme-bg: #0b0b0b;
-  --theme-surface: #161616;
-
-  --theme-fg: #ededed;
-  --theme-muted: #b3b3b3;
-
+  /* Matches tailwind.config.js theme.extend.colors.primary.DEFAULT */
+  --theme-primary: #6366f1;
+  --theme-bg: #0f172a;
+  --theme-surface: #1e293b;
+  --theme-fg: #f8fafc;
+  --theme-muted: #94a3b8;
   --theme-edge: rgba(255, 255, 255, 0.1);
-
-  --theme-card: rgba(255, 255, 255, 0.04);
-  --theme-panel: rgba(255, 255, 255, 0.06);
-
-  --theme-code-bg: #121212;
-  --theme-code-border: #2d2d2d;
-  --theme-code-fg: #e8e8e8;
-
-  /* Very subtle gradients */
-  --theme-gradient-start: rgba(255, 255, 255, 0.03);
-  --theme-gradient-end: rgba(255, 255, 255, 0.01);
+  --theme-card: rgba(0, 0, 0, 0.2);
+  --theme-panel: rgba(255, 255, 255, 0.05);
+  --theme-code-bg: rgba(0, 0, 0, 0.4);
+  --theme-code-border: #334155;
+  --theme-code-fg: #34d399;
+  --theme-gradient-start: rgba(99, 102, 241, 0.12);
+  --theme-gradient-end: rgba(168, 85, 247, 0.12);
 }
 
 [data-theme='light'] {
   color-scheme: light;
-
-  --theme-primary: #111111;
-  --theme-primary-hover: #262626;
-  --theme-secondary: #3f3f46;
-  --theme-accent: #525252;
-
-  --theme-bg: #f8f8f8;
-  --theme-surface: #f0f0f0;
-
-  --theme-fg: #111111;
-  --theme-muted: #525252;
-
-  --theme-edge: #dddddd;
-
+  --theme-primary: #6366f1;
+  --theme-bg: #f8fafc;
+  --theme-surface: #f1f5f9;
+  --theme-fg: #0f172a;
+  --theme-muted: #64748b;
+  --theme-edge: #e2e8f0;
   --theme-card: #ffffff;
-  --theme-panel: #f3f3f3;
-
-  --theme-code-bg: #f2f2f2;
-  --theme-code-border: #d0d0d0;
-  --theme-code-fg: #171717;
-
-  --theme-gradient-start: rgba(0, 0, 0, 0.02);
-  --theme-gradient-end: rgba(0, 0, 0, 0.01);
-}
-
-html.theme-switching *,
-html.theme-switching *::before,
-html.theme-switching *::after {
-  transition: none !important;
+  --theme-panel: #f1f5f9;
+  --theme-code-bg: #e2e8f0;
+  --theme-code-border: #cbd5e1;
+  --theme-code-fg: #047857;
+  --theme-gradient-start: rgba(99, 102, 241, 0.08);
+  --theme-gradient-end: rgba(168, 85, 247, 0.08);
 }
 
 html {
@@ -76,19 +48,15 @@ body {
   min-height: 100%;
   background-color: var(--theme-bg);
   color: var(--theme-fg);
-
-  /* Optional smoother appearance */
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
 }
 
 .custom-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: #737373 transparent;
+  scrollbar-color: var(--theme-primary) #f5f5f4;
 }
 
 [data-theme='dark'] .custom-scrollbar {
-  scrollbar-color: #525252 transparent;
+  scrollbar-color: var(--theme-primary) #404040;
 }
 
 .custom-scrollbar::-webkit-scrollbar {
@@ -97,18 +65,23 @@ body {
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background-color: transparent;
+  background-color: #f5f5f4;
+  border: 1px solid #e7e5e4;
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background-color: #737373;
-  border-radius: 9999px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background-color: #525252;
+  background-color: var(--theme-primary);
 }
 
 .custom-scrollbar::-webkit-scrollbar-corner {
-  background-color: transparent;
+  background-color: #f5f5f4;
+}
+
+[data-theme='dark'] .custom-scrollbar::-webkit-scrollbar-track {
+  background-color: #404040;
+  border-color: #525252;
+}
+
+[data-theme='dark'] .custom-scrollbar::-webkit-scrollbar-corner {
+  background-color: #404040;
 }

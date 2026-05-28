@@ -15,7 +15,7 @@ type DemoNavigationItem = {
 };
 
 const scrollLinkClassName =
-  'block rounded-lg border border-transparent px-3 py-2 text-sm text-secondary hover:text-fg hover:bg-panel hover:border-edge transition-[background-color,border-color] duration-200';
+  'block rounded-lg border border-transparent px-3 py-2 text-sm text-muted hover:text-fg hover:bg-panel hover:border-edge transition-colors';
 
 const scrollSpyActiveClass = '!text-fg bg-panel !border-edge';
 
@@ -61,7 +61,7 @@ function DemoNavList({
         {demoNavigationItems.map((item) => {
           let linkClassName = scrollLinkClassName;
           if (item.variant === 'coming-soon') {
-            linkClassName = `${scrollLinkClassName} italic !text-accent !hover:text-secondary`;
+            linkClassName = `${scrollLinkClassName} italic !text-amber-500/90 !hover:text-amber-500`;
           }
           return (
             <li key={item.id}>
@@ -171,10 +171,10 @@ function Sidebar({ isMobileMenuOpen, onCloseMobileMenu }: Readonly<DemoSidebarPr
       </div>
 
       <aside className="hidden lg:block lg:w-64 lg:sticky lg:top-20 rounded-md border border-edge bg-card p-5 mb-8 lg:mb-0">
-        <p className="text-sm font-semibold uppercase tracking-wide text-secondary mb-4">
+        <p className="text-sm font-semibold uppercase tracking-wide text-muted mb-4">
           Demo navigation
         </p>
-        <hr className="border-edge" />
+        <hr />
         <nav aria-label="Feature demos">
           <DemoNavList
             offsetTop={SCROLL_OFFSET_TOP_DESKTOP}

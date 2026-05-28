@@ -72,8 +72,8 @@ function AppHeader({ isMobileMenuOpen, onToggleMobileMenu }: Readonly<AppHeaderP
         >
           <HeaderIcon path={ICON_PATHS.menu} />
         </Button>
-        <h1 className="lg:text-4xl md:text-3xl sm:text-2xl text-xl font-extrabold tracking-tight text-primary">
-          react-fetch-client
+        <h1 className="lg:text-4xl md:text-3xl sm:text-2xl text-xl font-extrabold tracking-tight bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent">
+          React-fetch-client
         </h1>
         <Button variant="icon" onClick={toggleTheme} title={themeLabel} aria-label={themeLabel}>
           {isDark && <HeaderIcon path={ICON_PATHS.sun} />}
@@ -81,15 +81,15 @@ function AppHeader({ isMobileMenuOpen, onToggleMobileMenu }: Readonly<AppHeaderP
         </Button>
       </header>
 
-      <p className="hidden sm:block text-secondary text-md mx-auto text-center">
+      <p className="hidden sm:block text-muted text-md mx-auto text-center">
         {FULL_DESCRIPTION}
       </p>
-      <div className="sm:hidden text-secondary text-sm mx-auto">
+      <div className="sm:hidden text-muted text-sm mx-auto">
         <p className="text-center transition-all duration-300 ">
           {MOBILE_DESCRIPTION_INTRO}{' '}{isMobileDescriptionExpanded && MOBILE_DESCRIPTION_DETAILS}{' '}
           <Button
             variant="link"
-            className="inline p-0 normal-case !font-normal !text-sm !text-accent align-baseline transition-colors duration-300"
+            className="inline p-0 normal-case !font-normal !text-sm align-baseline transition-colors duration-300"
             onClick={toggleMobileDescription}
             aria-expanded={isMobileDescriptionExpanded}
           >
@@ -102,7 +102,7 @@ function AppHeader({ isMobileMenuOpen, onToggleMobileMenu }: Readonly<AppHeaderP
           let tagClass = 'px-3 py-1 rounded-full text-xs font-semibold bg-primary/20 text-primary';
           if (tag === 'Zero deps') {
             tagClass =
-              'px-3 py-1 rounded-full text-xs font-semibold bg-secondary/20 text-secondary';
+              'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-500';
           }
 
           return (
