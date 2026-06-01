@@ -90,10 +90,10 @@ function Sidebar({ isMobileMenuOpen, onCloseMobileMenu }: Readonly<DemoSidebarPr
   }
 
   let mobileDrawerClass =
-    'relative h-full w-[78vw] max-w-sm rounded-r-2xl border-r border-edge bg-card p-5 shadow-2xl transition-transform duration-300 -translate-x-full';
+    'relative h-full w-[78vw] max-w-sm rounded-r-lg border-r border-edge bg-card p-5 shadow-glass transition-transform duration-300 -translate-x-full';
   if (isMobileMenuOpen) {
     mobileDrawerClass =
-      'relative h-full w-[78vw] max-w-sm rounded-r-2xl border-r border-edge bg-card p-5 shadow-2xl transition-transform duration-300 translate-x-0';
+      'relative h-full w-[78vw] max-w-sm rounded-r-lg border-r border-edge bg-card p-5 shadow-glass transition-transform duration-300 translate-x-0';
   }
 
   const mobileRootMargin = getScrollSpyRootMargin();
@@ -170,7 +170,7 @@ function Sidebar({ isMobileMenuOpen, onCloseMobileMenu }: Readonly<DemoSidebarPr
         </aside>
       </div>
 
-      <aside className="hidden lg:block lg:w-64 lg:sticky lg:top-20 rounded-md border border-edge bg-card p-5 mb-8 lg:mb-0">
+      <aside className="hidden lg:block lg:w-64 lg:sticky lg:top-20 rounded-lg border border-edge bg-card shadow-glass p-5 mb-8 lg:mb-0">
         <p className="text-sm font-semibold uppercase tracking-wide text-muted mb-4">
           Demo navigation
         </p>

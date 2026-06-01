@@ -1,19 +1,21 @@
 /** @type {import('tailwindcss').Config} */
+
 module.exports = {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['"Plus Jakarta Sans"', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       colors: {
-        primary: { DEFAULT: '#6366f1', hover: '#4f46e5' },
-        secondary: '#a855f7',
-        accent: '#ec4899',
+        primary: { DEFAULT: 'var(--theme-primary)', hover: 'var(--theme-primary-hover)' },
+        secondary: 'var(--theme-secondary)',
+        accent: 'var(--theme-accent)',
         bg: 'var(--theme-bg)',
         surface: 'var(--theme-surface)',
-        surfaceHover: '#334155',
+        surfaceHover: 'color-mix(in srgb, var(--theme-panel) 85%, var(--theme-primary) 15%)',
         muted: 'var(--theme-muted)',
         fg: 'var(--theme-fg)',
         edge: 'var(--theme-edge)',
@@ -24,8 +26,14 @@ module.exports = {
         'code-fg': 'var(--theme-code-fg)',
       },
       backgroundImage: {
-        'premium-gradient': 'linear-gradient(135deg, #6366f1 0%, #a855f7 100%)',
+        'premium-gradient':
+          'linear-gradient(135deg, var(--theme-primary) 0%, var(--theme-secondary) 50%, var(--theme-accent) 100%)',
+        'flaro-mesh':
+          'radial-gradient(ellipse 90% 55% at 15% -5%, var(--theme-glow-1), transparent 55%), radial-gradient(ellipse 70% 45% at 95% 5%, var(--theme-glow-2), transparent 50%)',
         'delete-gradient': 'linear-gradient(135deg, #ef4444 0%, #b91c1c 100%)',
+      },
+      boxShadow: {
+        glass: 'var(--theme-shadow-glass)',
       },
       animation: {
         'border-spin': 'border-spin 2s linear infinite',

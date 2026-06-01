@@ -59,7 +59,7 @@ function AppHeader({ isMobileMenuOpen, onToggleMobileMenu }: Readonly<AppHeaderP
 
   return (
     <>
-      <header className="backdrop-blur bg-card flex items-center justify-between p-3 relative sticky text-center top-0 z-40 border border-edge rounded-b-md mb-6 supports-[backdrop-filter:blur(0px)]:bg-[color-mix(in_srgb,var(--theme-bg)_78%,transparent)]">
+      <header className="backdrop-blur-xl bg-card shadow-glass flex items-center justify-between p-3 relative sticky text-center top-0 z-40 border border-edge rounded-lg mb-6 supports-[backdrop-filter:blur(0px)]:bg-[color-mix(in_srgb,var(--theme-card)_88%,transparent)]">
         <Button
           variant="icon"
           onClick={onToggleMobileMenu}
@@ -73,7 +73,7 @@ function AppHeader({ isMobileMenuOpen, onToggleMobileMenu }: Readonly<AppHeaderP
           <HeaderIcon path={ICON_PATHS.menu} />
         </Button>
         <h1 className="lg:text-4xl md:text-3xl sm:text-2xl text-xl font-extrabold tracking-tight bg-gradient-to-r from-primary via-secondary to-accent bg-clip-text text-transparent">
-          React-fetch-client
+          react-fetch-client
         </h1>
         <Button variant="icon" onClick={toggleTheme} title={themeLabel} aria-label={themeLabel}>
           {isDark && <HeaderIcon path={ICON_PATHS.sun} />}

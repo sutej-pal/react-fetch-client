@@ -2,7 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { offlineQueue, jsonPlaceholderClient } from '../api';
 import type { OfflineReplayResult, QueuedRequest } from 'react-fetch-client';
 import { Button } from './Button';
+import { CodeBlock } from './CodeBlock';
 import { FeatureCard, RawResponse } from './Common';
+
+const OFFLINE_QUEUE_DOCS = `createFetchClient({ offline: { storageKey, persistBackend: 'indexeddb', … } }) attaches offlineQueue; instance.post/put/… queues when offline. createOfflineQueue remains available for advanced use.`;
 
 const OfflineDemo: React.FC = () => {
   const [queue, setQueue] = useState<QueuedRequest[]>([]);
@@ -111,8 +114,13 @@ const OfflineDemo: React.FC = () => {
   return (
     <FeatureCard
       title="Offline queue"
-      description="Mutations made while offline are stored in IndexedDB on the built-in queue and replayed automatically when the browser is online. No manual enqueue or replay wiring in app code."
-      docs="createFetchClient({ offline: { storageKey, persistBackend: 'indexeddb', … } }) attaches offlineQueue; instance.post/put/… queues when offline. createOfflineQueue remains available for advanced use."
+      description={
+        <>
+          Mutations made while offline are stored in IndexedDB on the built-in queue and replayed
+          automatically when the browser is online. No manual enqueue or replay wiring in app code.
+          <CodeBlock className="mt-2 min-w-0 w-full max-w-full sm:max-w-2xl">{OFFLINE_QUEUE_DOCS}</CodeBlock>
+        </>
+      }
     >
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <div className="rounded-xl bg-card border border-edge p-6 flex flex-col">

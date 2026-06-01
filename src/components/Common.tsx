@@ -1,8 +1,7 @@
 import React, { ReactNode, useEffect, useState } from 'react';
 import { Button } from './Button';
 import { Check, Copy } from 'lucide-react';
-import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
-import { oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import { CodeBlock } from './CodeBlock';
 
 interface FeatureCardProps {
   title: string;
@@ -11,12 +10,7 @@ interface FeatureCardProps {
   children?: ReactNode;
 }
 
-export const FeatureCard: React.FC<FeatureCardProps> = ({
-  title,
-  description,
-  docs,
-  children,
-}) => {
+export const FeatureCard: React.FC<FeatureCardProps> = ({ title, description, docs, children }) => {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -36,39 +30,21 @@ export const FeatureCard: React.FC<FeatureCardProps> = ({
   };
 
   return (
-    <div className="bg-card border border-edge min-h-full min-w-0 max-w-full rounded-md p-4 sm:p-8 w-full">
+    <div className="bg-card border border-edge shadow-glass min-h-full min-w-0 max-w-full rounded-lg p-4 sm:p-8 w-full">
       <div className="mb-6 min-w-0">
         <h3 className="m-0 text-2xl font-bold text-primary">{title}</h3>
         <div className="mt-2 max-w-2xl text-sm text-muted">{description}</div>
         {docs && (
           <div className="group relative mt-2 min-w-0 w-full max-w-full sm:max-w-2xl">
-            <button
+            <Button
               type="button"
               onClick={handleCopyDocs}
               aria-label="Copy code"
-              className="absolute right-2 top-2 inline-flex h-8 w-8 items-center justify-center rounded border border-edge bg-card/95 text-muted opacity-0 transition-opacity hover:text-primary focus-visible:opacity-100 group-hover:opacity-100"
+              className="absolute right-2 top-2 inline-flex h-8 w-8 items-center justify-center rounded border border-edge bg-card/95 text-muted opacity-0 transition-opacity px-0 focus-visible:opacity-100 group-hover:opacity-100"
             >
-              {(copied && <Check size={16} className="text-primary" />) || <Copy size={16} />}
-            </button>
-            <SyntaxHighlighter
-              language="typescript"
-              style={oneLight}
-              customStyle={{
-                margin: 0,
-                borderRadius: '0.375rem',
-                border: '1px solid var(--theme-code-border)',
-                background: 'var(--theme-code-bg)',
-                color: 'var(--theme-code-fg)',
-                padding: '0.75rem',
-                fontSize: '0.875rem',
-                overflowX: 'auto',
-              }}
-              codeTagProps={{ className: 'font-mono' }}
-              wrapLongLines={false}
-              showLineNumbers={true}
-            >
-              {docs}
-            </SyntaxHighlighter>
+              {(copied && <Check size={16} />) || <Copy size={16} />}
+            </Button>
+            <CodeBlock className="min-w-0 w-full max-w-full">{docs}</CodeBlock>
           </div>
         )}
       </div>
@@ -89,7 +65,9 @@ export const DataItem: React.FC<DataItemProps> = ({ label, value, icon, classNam
       {icon && <span className="shrink-0 opacity-70">{icon}</span>}
       <span className="text-sm font-medium text-muted">{label}</span>
     </div>
-    <div className={`min-w-0 text-sm font-semibold text-fg break-words [overflow-wrap:anywhere] ${className ?? ''}`}>
+    <div
+      className={`min-w-0 text-sm font-semibold text-fg break-words [overflow-wrap:anywhere] ${className ?? ''}`}
+    >
       {value}
     </div>
   </div>

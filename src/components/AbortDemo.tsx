@@ -12,11 +12,7 @@ interface Post {
   userId: number;
 }
 
-const ABORT_DOCS = `abort() or abort({ clear: true }) → stop request and clear data/error.
-abort({ clear: false }) → stop request only (keep existing data).`;
-
-const RESULT_SHELL =
-  'flex h-44 flex-col overflow-hidden rounded-xl';
+const RESULT_SHELL = 'flex h-44 flex-col overflow-hidden rounded-xl';
 
 const PANEL_BODY = 'flex h-full flex-col';
 const PLACEHOLDER_PANEL = `${PANEL_BODY} items-center justify-center rounded-xl border-2 border-edge bg-panel/30 px-4 text-center text-sm text-muted`;
@@ -71,8 +67,18 @@ const AbortDemo: FC = () => {
   return (
     <FeatureCard
       title="Abort & cancel"
-      description="Stop an in-flight request. Cancel keeps the last result on screen; abort also clears all state."
-      docs={ABORT_DOCS}
+      description={
+        <>
+          Stop an in-flight request.
+          <div className='mt-2'>
+            Use <code>abort()</code> to stop request and clear data/error.
+            <br />
+            Use <code>{'abort({ clear: false })'}</code> to stop request only (keep existing data).
+            <br />
+            Use <code>{'abort({ clear: true })'}</code> to stop request and clear all state.
+          </div>
+        </>
+      }
     >
       <div className="flex flex-col rounded-xl border border-edge bg-card p-6">
         <div className="mb-6 flex flex-wrap gap-3">
@@ -108,8 +114,8 @@ const AbortDemo: FC = () => {
         </div>
 
         <p className="mb-4 text-xs text-muted">
-          Each request is delayed 3s so you can try the buttons. Click <strong>Fetch</strong>, then
-          within 3s use <strong>Cancel</strong> (stop, keep data/error) or <strong>Abort</strong>{' '}
+          Each request is delayed 3 seconds so you can try the buttons. <br />Click <strong>Fetch</strong>, then
+          within 3 seconds use <strong>Cancel</strong> (stop, keep data/error) or <strong>Abort</strong>{' '}
           (stop and clear all state).
         </p>
 

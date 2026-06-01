@@ -3,6 +3,7 @@ import { Check, ChevronDown, CircleDashed } from 'lucide-react';
 import type { FetchResponse } from 'react-fetch-client';
 import { Button } from '../Button';
 import { InputField } from '../InputField';
+import { CodeBlock } from '../CodeBlock';
 import { DataItem, RawResponse } from '../Common';
 import { FetchMetrics } from '../FetchMetrics';
 import type { FetchSource } from '../../utils/formatFetchTime';
@@ -174,11 +175,13 @@ function CacheStrategyCardInner({
   const body = (
     <>
       <p className="text-muted text-xs mb-3">{description}</p>
-      <pre className="custom-scrollbar mb-4 min-w-0 w-full max-w-full overflow-x-auto rounded border border-code-border bg-code-bg p-3 font-mono text-xs text-code-fg">
-        <code className="block min-w-0 whitespace-pre-wrap break-words sm:whitespace-pre">
-          {codeExample}
-        </code>
-      </pre>
+      <CodeBlock
+        className="custom-scrollbar mb-4 min-w-0 w-full max-w-full"
+        fontSize="0.75rem"
+        wrapLongLines
+      >
+        {codeExample}
+      </CodeBlock>
 
       <div className="mb-6 flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:gap-2">
         <div className="flex min-w-0 items-center gap-2">

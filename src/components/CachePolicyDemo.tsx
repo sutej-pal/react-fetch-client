@@ -3,9 +3,18 @@ import { Check, CircleDashed } from 'lucide-react';
 import { CachePolicy, type CacheAdapter } from 'react-fetch-client';
 import { Button } from './Button';
 import { InputField } from './InputField';
+import { SelectField } from './SelectField';
+import { CodeBlock } from './CodeBlock';
 import { DataItem, FeatureCard, RawResponse } from './Common';
 import { advancedCacheClient, demoCacheAdapters, useAdvancedCacheGet } from '../api';
 import { cn } from '../utils';
+
+const CREATE_FETCH_CLIENT_SNIPPET = `createFetchClient({
+  defaultCachePolicy,
+  cachePolicies,
+  defaultCacheTTL,
+  cacheTTLs,
+})`;
 
 type PolicyChoice = 'client-default' | CachePolicy;
 type StorageChoice = keyof typeof demoCacheAdapters;
@@ -186,16 +195,9 @@ const CachePolicyDemo: React.FC = () => {
           The default cache policy is <code>no-cache</code>. If you pick{' '}
           <strong>client default</strong>, policies and TTLs are determined by the options passed to{' '}
           <code>createFetchClient</code>:
-          <pre className="custom-scrollbar mt-2 min-w-0 w-full max-w-full overflow-x-auto rounded border border-code-border bg-code-bg p-3 font-mono text-sm text-code-fg sm:max-w-2xl">
-            <code>
-              {`createFetchClient({
-                defaultCachePolicy,
-                cachePolicies,
-                defaultCacheTTL,
-                cacheTTLs,
-              })`}
-            </code>
-          </pre>
+          <CodeBlock className="custom-scrollbar mt-2 min-w-0 w-full max-w-full sm:max-w-2xl">
+            {CREATE_FETCH_CLIENT_SNIPPET}
+          </CodeBlock>
           <div className="text-sm text-muted mt-1">
             Storage can be chosen via <code>create*Cache()</code> adapters.
           </div>
@@ -207,16 +209,16 @@ const CachePolicyDemo: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="text-xs text-muted font-semibold">
               <span>Resource (per-API policy demo)</span>
-              <select
+              <SelectField
                 id="cache-policy-demo-resource"
                 name="cachePolicyDemoResource"
                 value={resource}
                 onChange={(e) => setResource(e.target.value as 'posts' | 'users')}
-                className="mt-1 w-full px-3 py-2 rounded-lg border border-edge bg-bg text-fg focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+                className="mt-1"
               >
                 <option value="posts">posts/* (client policy: cache-first, TTL 2s)</option>
                 <option value="users">users/* (client policy: network-first)</option>
-              </select>
+              </SelectField>
             </label>
 
             <label className="text-xs text-muted font-semibold">
@@ -232,19 +234,19 @@ const CachePolicyDemo: React.FC = () => {
 
             <label className="text-xs text-muted font-semibold">
               <span>Cache policy</span>
-              <select
+              <SelectField
                 id="cache-policy-demo-policy"
                 name="cachePolicyDemoPolicy"
                 value={policy}
                 onChange={(e) => setPolicy(e.target.value as PolicyChoice)}
-                className="mt-1 w-full px-3 py-2 rounded-lg border border-edge bg-bg text-fg focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+                className="mt-1"
               >
                 <option value="client-default">client default (per-API rules)</option>
                 <option value={CachePolicy.NoCache}>no-cache</option>
                 <option value={CachePolicy.CacheFirst}>cache-first</option>
                 <option value={CachePolicy.NetworkFirst}>network-first</option>
                 <option value={CachePolicy.NetworkOnly}>network-only</option>
-              </select>
+              </SelectField>
             </label>
 
             <label className="text-xs text-muted font-semibold">
@@ -265,18 +267,18 @@ const CachePolicyDemo: React.FC = () => {
 
             <label className="text-xs text-muted font-semibold sm:col-span-2">
               <span>Storage backend</span>
-              <select
+              <SelectField
                 id="cache-policy-demo-storage"
                 name="cachePolicyDemoStorage"
                 value={storage}
                 onChange={(e) => setStorage(e.target.value as StorageChoice)}
-                className="mt-1 w-full px-3 py-2 rounded-lg border border-edge bg-bg text-fg focus:outline-none focus:ring-2 focus:ring-primary text-sm"
+                className="mt-1"
               >
                 <option value="memory">memory (in-app)</option>
                 <option value="session">sessionStorage (tab lifetime)</option>
                 <option value="local">localStorage (persists)</option>
                 <option value="indexeddb">IndexedDB (larger, async)</option>
-              </select>
+              </SelectField>
             </label>
           </div>
 

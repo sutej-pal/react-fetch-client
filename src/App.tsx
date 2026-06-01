@@ -34,7 +34,7 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen max-w-7xl mx-auto bg-bg text-fg px-4 sm:py-6 sm:px-6 lg:px-8">
+    <div className="relative min-h-screen max-w-7xl mx-auto text-fg px-4 sm:py-6 sm:px-6 lg:px-8">
       <AppHeader isMobileMenuOpen={isMobileMenuOpen} onToggleMobileMenu={toggleMobileMenu} />
 
       <div className="flex flex-col lg:flex-row lg:items-start lg:gap-4">

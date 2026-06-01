@@ -20,7 +20,7 @@ export function CachingStrategiesAccordion() {
   const [openIndex, setOpenIndex] = useState<number>(0);
 
   return (
-    <div className="min-w-0 max-w-full rounded-xl border border-edge bg-card overflow-hidden divide-y divide-edge">
+    <div className="min-w-0 max-w-full rounded-lg border border-edge bg-card shadow-glass overflow-hidden divide-y divide-edge">
       {SECTIONS.map((section, index) => {
         const isOpen = openIndex === index;
         const panelId = `${baseId}-panel-${section.id}`;
