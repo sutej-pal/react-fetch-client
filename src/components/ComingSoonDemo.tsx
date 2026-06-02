@@ -2,22 +2,12 @@ import React from 'react';
 import { FeatureCard } from './Common';
 
 export const comingSoonFeatures = [
-  // {
-  //   id: 'mutations',
-  //   title: 'Mutations',
-  //   description: 'usePost, usePut, usePatch, and useDelete with loading state, retries, and error handling.',
-  // },
   {
     id: 'request-batching',
     title: 'Request batching',
     description:
       'Combine many similar requests into fewer round trips—faster pages and less load on your API when users trigger lots of reads at once.',
   },
-  // {
-  //   id: 'graphql-batching',
-  //   title: 'GraphQL batching',
-  //   description: 'Combine multiple GraphQL operations into a single request with GraphQLBatcher.',
-  // },
   {
     id: 'offline-queue',
     title: 'Offline queue',
