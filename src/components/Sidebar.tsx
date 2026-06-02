@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import ScrollSpy from 'react-scrollspy-navigation';
 import {
+  DEMO_NAV_ITEMS,
   getScrollSpyRootMargin,
   pushSectionHash,
   SCROLL_OFFSET_TOP_DESKTOP,
@@ -8,26 +9,10 @@ import {
 } from '../scrollNavigation';
 import { Button } from './Button';
 
-type DemoNavigationItem = {
-  id: string;
-  label: string;
-  variant?: 'default' | 'coming-soon';
-};
-
 const scrollLinkClassName =
   'block rounded-lg border border-transparent px-3 py-2 text-sm text-muted hover:text-fg hover:bg-panel hover:border-edge transition-colors';
 
 const scrollSpyActiveClass = '!text-fg bg-panel !border-edge';
-
-const demoNavigationItems: DemoNavigationItem[] = [
-  { id: 'basic-configuration', label: 'Basic configuration' },
-  { id: 'multiple-use-get', label: 'Multiple useGet' },
-  { id: 'basic-usage', label: 'Basic usage' },
-  { id: 'caching', label: 'Caching' },
-  { id: 'cache-policies', label: 'Cache policies' },
-  { id: 'abort-requests', label: 'Abort requests' },
-  { id: 'coming-soon', label: 'Coming soon…', variant: 'coming-soon' },
-];
 
 type DemoNavListProps = {
   offsetTop: number;
@@ -58,7 +43,7 @@ function DemoNavList({
       }}
     >
       <ul className={listClassName}>
-        {demoNavigationItems.map((item) => {
+        {DEMO_NAV_ITEMS.map((item) => {
           let linkClassName = scrollLinkClassName;
           if (item.variant === 'coming-soon') {
             linkClassName = `${scrollLinkClassName} italic !text-amber-500/90 !hover:text-amber-500`;

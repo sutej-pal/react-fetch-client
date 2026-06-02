@@ -2,18 +2,25 @@
 export const SCROLL_OFFSET_TOP_MOBILE = 80;
 export const SCROLL_OFFSET_TOP_DESKTOP = 80;
 
-export const DEMO_SECTION_IDS = [
-  'basic-configuration',
-  'multiple-use-get',
-  'basic-usage',
-  'caching',
-  'cache-policies',
-  'abort-requests',
-  'mutations',
-  'request-batching',
-  'graphql-batching',
-  'offline-queue',
-] as const;
+export type DemoNavItem = {
+  id: string;
+  label: string;
+  variant?: 'default' | 'coming-soon';
+};
+
+/** Sidebar links and scroll-spy targets — keep in sync with `App.tsx` `ScrollSection` names. */
+export const DEMO_NAV_ITEMS: DemoNavItem[] = [
+  { id: 'basic-configuration', label: 'Basic configuration' },
+  { id: 'multiple-use-get', label: 'Multiple useGet' },
+  { id: 'basic-usage', label: 'Basic usage' },
+  { id: 'caching', label: 'Caching' },
+  { id: 'cache-policies', label: 'Cache policies' },
+  { id: 'abort-requests', label: 'Abort requests' },
+  { id: 'file-upload', label: 'File upload' },
+  { id: 'coming-soon', label: 'Coming soon…', variant: 'coming-soon' },
+];
+
+export const DEMO_SECTION_IDS = DEMO_NAV_ITEMS.map((item) => item.id);
 
 export function getScrollOffsetTop(): number {
   if (typeof globalThis.matchMedia !== 'function') {
