@@ -1,25 +1,44 @@
 export const CACHING_STRATEGIES_DESCRIPTION = (
   <div className="space-y-3">
+    <div>
+      <p className="m-0">
+        Learn how cached data is stored, retrieved, and refreshed using different storage mechanisms
+        such as Memory, Session Storage, Local Storage, and IndexedDB.
+      </p>
+    </div>
+
     <p className="m-0">
-      Compare memory, session, local, and IndexedDB cache mechanisms.
+      A cached client extends a standard fetch client by storing GET request responses and serving
+      them from a cache when appropriate, reducing network requests and improving performance.
     </p>
-    <p className="m-0">
-      A cached client is a normal fetch client whose GET responses can be stored and replayed by a
-      cache adapter.
-    </p>
+
     <ol className="m-0 list-decimal space-y-2 pl-5">
       <li>
-        Import createFetchClient and one cache factory from {"'react-fetch-client'"}.
+        Import <code>createFetchClient</code> and choose a cache implementation from{' '}
+        <code>'react-fetch-client'</code>.
         <ul className="mt-2 list-disc space-y-2 pl-5">
-          <li>createMemoryCache (RAM, cleared on reload)</li>
-          <li>createSessionStorageCache (per tab)</li>
-          <li>createLocalStorageCache (survives browser restarts)</li>
-          <li>createIndexedDBCache (async, good for larger payloads)</li>
+          <li>
+            <code>createMemoryCache</code> — Stores data in memory and clears it when the page
+            reloads.
+          </li>
+          <li>
+            <code>createSessionStorageCache</code> — Persists data for the current browser tab
+            session.
+          </li>
+          <li>
+            <code>createLocalStorageCache</code> — Retains data across page reloads and browser
+            restarts.
+          </li>
+          <li>
+            <code>createIndexedDBCache</code> — Provides asynchronous storage optimized for larger
+            datasets.
+          </li>
         </ul>
       </li>
+
       <li>
-        Pass that adapter as the cache option when you call createFetchClient, together with baseURL
-        and any default cache policy or TTL you want.
+        Pass the selected cache implementation to the <code>cache</code> option when creating a
+        fetch client, and optionally configure a default cache policy and TTL (Time To Live).
       </li>
     </ol>
   </div>

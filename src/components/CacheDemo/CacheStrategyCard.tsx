@@ -9,8 +9,6 @@ import { FetchMetrics } from '../FetchMetrics';
 import type { FetchSource } from '../../utils/formatFetchTime';
 import type { CacheDemoPost } from './cacheDemoTypes';
 
-type ButtonVariant = React.ComponentProps<typeof Button>['variant'];
-
 export interface CacheStrategyAccordionItemProps {
   headerId: string;
   panelId: string;
@@ -20,7 +18,6 @@ export interface CacheStrategyAccordionItemProps {
 
 export interface CacheStrategyCardProps {
   title: string;
-  titleClassName: string;
   description: string;
   codeExample: string;
   emptyMessage: string;
@@ -35,7 +32,6 @@ export interface CacheStrategyCardProps {
   responseTimeInMillis?: number | null;
   refetch: () => void;
   clearCache: () => void | Promise<void>;
-  buttonVariant: ButtonVariant;
   focusRingClassName: string;
   badgeFallbackClassName: string;
   /** When set, the card is wrapped in an accordion header + collapsible panel. */
@@ -67,7 +63,6 @@ function resolveIsFromCache(params: {
 
 function CacheStrategyCardInner({
   title,
-  titleClassName,
   description,
   codeExample,
   emptyMessage,
@@ -81,7 +76,6 @@ function CacheStrategyCardInner({
   responseTimeInMillis,
   refetch,
   clearCache,
-  buttonVariant,
   focusRingClassName,
   badgeFallbackClassName,
   accordionItem,
@@ -197,7 +191,7 @@ function CacheStrategyCardInner({
         </div>
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <Button
-            variant={buttonVariant}
+            variant="primary"
             size="sm"
             className="flex-1 sm:w-24 sm:shrink-0 sm:flex-none"
             onClick={() => refetch()}
@@ -260,7 +254,7 @@ function CacheStrategyCardInner({
             aria-controls={panelId}
             onClick={onToggle}
           >
-            <span className={`min-w-0 text-sm font-bold sm:truncate ${titleClassName}`}>
+            <span className="min-w-0 text-sm font-semibold sm:truncate text-primary">
               {title}
             </span>
             <div className="flex min-w-0 items-center justify-between gap-2 sm:shrink-0 sm:justify-end">

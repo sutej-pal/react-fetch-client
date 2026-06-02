@@ -4,7 +4,7 @@ import { Check, Copy } from 'lucide-react';
 import { CodeBlock } from './CodeBlock';
 
 interface FeatureCardProps {
-  title: string;
+  title: ReactNode;
   description: ReactNode;
   docs?: string;
   children?: ReactNode;

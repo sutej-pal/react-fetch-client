@@ -14,7 +14,7 @@ async function uploadFile(file: File, id: string) {
   try {
     const { data } = await client.post('/upload', formData, {
       signal: controller.signal,
-      timeout: 5 * 60 * 1000, // set timeout to 5 minutes (default 30s times out)
+      timeout: 5 * 60 * 1000, // set timeout to 5 minutes (default timeout: 30s)
       onUploadProgress: (e) => {
         const percent =
           e.progress != null ? Math.round(e.progress * 100) : 0;

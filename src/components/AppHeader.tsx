@@ -11,11 +11,12 @@ type HeaderIconProps = {
   path: string;
 };
 
-const MOBILE_DESCRIPTION_INTRO = 'Lightweight React hooks for data fetching';
+const MOBILE_DESCRIPTION_INTRO =
+  'React Fetch Client is a lightweight and flexible HTTP client for React applications.';
 const FULL_DESCRIPTION =
-  'Lightweight React hooks for data fetching with native fetch: factory-based API, TypeScript, caching, batching, and offline support.';
+  'React Fetch Client is a lightweight and flexible HTTP client for React applications. It provides a simple API for making requests, managing caching, handling retries. Built with TypeScript support, it helps reduce boilerplate while keeping data fetching predictable and maintainable.';
 const MOBILE_DESCRIPTION_DETAILS =
-  'with native fetch: factory-based API, TypeScript, caching, batching, and offline support.';
+  'It provides a simple API for making requests, managing caching, handling retries. Built with TypeScript support, it helps reduce boilerplate while keeping data fetching predictable and maintainable.';
 const TAGS = ['TypeScript', 'Zero deps'];
 
 const ICON_PATHS = {
@@ -99,7 +100,8 @@ function AppHeader({ isMobileMenuOpen, onToggleMobileMenu }: Readonly<AppHeaderP
       </div>
       <div className="my-6 flex flex-wrap gap-2 justify-center">
         {TAGS.map((tag) => {
-          let tagClass = 'px-3 py-1 rounded-full text-xs font-semibold bg-primary/20 text-primary';
+          let tagClass =
+            'px-3 py-1 rounded-full text-xs font-semibold bg-[color-mix(in_srgb,var(--theme-primary)_20%,transparent)] text-primary';
           if (tag === 'Zero deps') {
             tagClass =
               'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-500';
